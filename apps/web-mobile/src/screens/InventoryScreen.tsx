@@ -82,14 +82,14 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
   }
 
   function confirmDelete(product: ProductRecord) {
-    const message = `Se eliminarán ${product.name}, sus existencias y sus movimientos de inventario. Los documentos históricos conservarán su información.`;
+    const message = `¿Dar de baja «${product.name}»? Si tiene existencias o movimientos, se desactivará y conservará su historial. Si está vacío y nunca tuvo movimientos, se eliminará del catálogo.`;
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       if (window.confirm(message)) void removeProduct(product);
       return;
     }
-    Alert.alert('Eliminar producto', message, [
+    Alert.alert('Dar de baja producto', message, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => void removeProduct(product) }
+      { text: 'Dar de baja', style: 'destructive', onPress: () => void removeProduct(product) }
     ]);
   }
 
@@ -113,7 +113,7 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
               <View style={screenStyles.rowCopy}><Text style={screenStyles.rowTitle}>{product.name}</Text><Text style={screenStyles.rowDetail}>{product.sku} · {money(product.precio)}</Text></View>
               <View><Text style={screenStyles.value}>{product.currentStock}</Text><Text style={screenStyles.label}>unidades</Text></View>
               <StatusPill label={status[0]} tone={status[1]} />
-              <View style={screenStyles.actions}><MiniButton label="Ajustar" onPress={() => { setAdjusting(product); setAdjustment({ quantity: '', reason: '' }); setModalError(''); }} /><MiniButton label="Editar" onPress={() => openProduct(product)} /><MiniButton label="Eliminar" tone="danger" disabled={busy} onPress={() => confirmDelete(product)} /></View>
+              <View style={screenStyles.actions}><MiniButton label="Ajustar" onPress={() => { setAdjusting(product); setAdjustment({ quantity: '', reason: '' }); setModalError(''); }} /><MiniButton label="Editar" onPress={() => openProduct(product)} /><MiniButton label="Dar de baja" tone="danger" disabled={busy} onPress={() => confirmDelete(product)} /></View>
             </View>;
           })}
           <View style={styles.pagination}><MiniButton label="Anterior" disabled={page <= 1 || loading} onPress={() => setPage((value) => Math.max(1, value - 1))} /><Text style={styles.pageLabel}>Página {page} de {totalPages} · {total} productos</Text><MiniButton label="Siguiente" disabled={page >= totalPages || loading} onPress={() => setPage((value) => Math.min(totalPages, value + 1))} /></View>

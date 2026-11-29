@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  CatalogPaginationQuerySchema,
+  ProductListQuerySchema,
   CreateProductInputSchema,
   ResourceIdParamsSchema,
   StockAdjustmentInputSchema,
@@ -16,7 +16,7 @@ const router: Router = Router();
 router.get(
   '/products',
   requireRoles('admin', 'sales', 'inventory', 'accounting', 'purchasing'),
-  validateRequest({ query: CatalogPaginationQuerySchema }),
+  validateRequest({ query: ProductListQuerySchema }),
   async (req, res, next) => {
     try {
       if (!req.tenantId) throw new AppError(400, 'Tenant requerido');

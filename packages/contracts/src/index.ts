@@ -19,6 +19,7 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>;
 
 export const ProductSchema = z.object({
+  isActive: z.boolean().default(true),
   id: z.string().optional(),
   tenantId: z.string().min(1),
   sku: z.string().min(1),
@@ -30,12 +31,12 @@ export const ProductSchema = z.object({
 });
 export type Product = z.infer<typeof ProductSchema>;
 
-export const CreateProductInputSchema = ProductSchema.omit({ id: true, tenantId: true }).extend({
+export const CreateProductInputSchema = ProductSchema.omit({ id: true, tenantId: true, isActive: true }).extend({
   initialStock: z.number().nonnegative().default(0)
 });
 export type CreateProductInput = z.infer<typeof CreateProductInputSchema>;
 
-export const UpdateProductInputSchema = ProductSchema.omit({ id: true, tenantId: true }).partial().refine(
+export const UpdateProductInputSchema = ProductSchema.omit({ id: true, tenantId: true, isActive: true }).partial().refine(
   (value) => Object.keys(value).length > 0,
   'Incluye al menos un campo para actualizar'
 );
@@ -171,6 +172,11 @@ export const CatalogPaginationQuerySchema = z.object({
   search: z.string().trim().optional()
 });
 export type CatalogPaginationQuery = z.infer<typeof CatalogPaginationQuerySchema>;
+
+export const ProductListQuerySchema = CatalogPaginationQuerySchema.extend({
+  includeInactive: z.enum(['true', 'false']).optional().transform(value => value === 'true')
+});
+export type ProductListQuery = z.infer<typeof ProductListQuerySchema>;
 
 export const ResourceIdParamsSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Identificador inválido')
