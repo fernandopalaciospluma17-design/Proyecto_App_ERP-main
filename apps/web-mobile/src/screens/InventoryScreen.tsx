@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { Card, SectionTitle, StatusPill } from '../components/ui';
 import { ChoiceRow, FormField, FormModal } from '../components/FormModal';
 import type { AuthSession } from '../services/auth.client';
-import { adjustProductStock, createProduct, deleteProduct, getProductPage, updateProduct, uploadProductImage, type NewProduct, type ProductRecord } from '../services/erp.client';
+import { adjustProductStock, createProduct, deleteProduct, getProductPage, updateProduct, type NewProduct, type ProductRecord } from '../services/erp.client';
 import { colors, fontFamilies, typography } from '../theme';
 import { Feedback, messageFrom, MiniButton, money, ScreenHeading, screenStyles } from './shared';
 
-const emptyProduct = { sku: '', barcode: '', name: '', imageUrl: '', costo: '', precio: '', stockMinimo: '', initialStock: '' };
+const emptyProduct = { sku: '', barcode: '', name: '', costo: '', precio: '', stockMinimo: '', initialStock: '' };
 type ProductForm = typeof emptyProduct;
 
 export function InventoryScreen({ session }: { session: AuthSession }) {
@@ -28,7 +26,6 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
   const [adjustment, setAdjustment] = useState({ quantity: '', reason: '' });
   const [modalError, setModalError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [pendingImage, setPendingImage] = useState('');
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -47,31 +44,19 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
 
   function openProduct(product: ProductRecord | null) {
     setEditing(product); setModalError('');
-    setPendingImage('');
-    setForm(product ? { sku: product.sku, barcode: product.barcode, name: product.name, imageUrl: product.imageUrl, costo: String(product.costo), precio: String(product.precio), stockMinimo: String(product.stockMinimo), initialStock: '0' } : emptyProduct);
-  }
-
-  async function chooseImage() {
-    setModalError('');
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.45, base64: true });
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    if (!asset?.base64) { setModalError('No fue posible leer la imagen seleccionada.'); return; }
-    const mime = asset.mimeType && ['image/jpeg', 'image/png', 'image/webp'].includes(asset.mimeType) ? asset.mimeType : 'image/jpeg';
-    const data = `data:${mime};base64,${asset.base64}`;
-    if (data.length > 2_000_000) { setModalError('La imagen es demasiado grande. Elige una de menos de 1.5 MB.'); return; }
-    setPendingImage(data);
+    setForm(product ? { sku: product.sku, barcode: product.barcode, name: product.name, costo: String(product.costo), precio: String(product.precio), stockMinimo: String(product.stockMinimo), initialStock: '0' } : emptyProduct);
   }
 
   async function saveProduct() {
-    const parsed: NewProduct = { sku: form.sku.trim(), barcode: form.barcode.trim(), name: form.name.trim(), imageUrl: form.imageUrl.trim(), costo: Number(form.costo), precio: Number(form.precio), stockMinimo: Number(form.stockMinimo), initialStock: Number(form.initialStock || 0) };
+    const parsed: NewProduct = { sku: form.sku.trim(), barcode: form.barcode.trim(), name: form.name.trim(), costo: Number(form.costo), precio: Number(form.precio), stockMinimo: Number(form.stockMinimo), initialStock: Number(form.initialStock || 0) };
     if (!parsed.sku || !parsed.barcode || !parsed.name || Object.values(parsed).some((value) => typeof value === 'number' && (!Number.isFinite(value) || value < 0))) { setModalError('Completa los datos y usa cantidades válidas.'); return; }
     setBusy(true); setModalError('');
     try {
-      const saved = editing
-        ? await updateProduct(session, editing.id, { sku: parsed.sku, barcode: parsed.barcode, name: parsed.name, imageUrl: parsed.imageUrl, costo: parsed.costo, precio: parsed.precio, stockMinimo: parsed.stockMinimo })
-        : await createProduct(session, parsed);
-      if (pendingImage) await uploadProductImage(session, saved.id, pendingImage);
+      if (editing) {
+        await updateProduct(session, editing.id, { sku: parsed.sku, barcode: parsed.barcode, name: parsed.name, costo: parsed.costo, precio: parsed.precio, stockMinimo: parsed.stockMinimo });
+      } else {
+        await createProduct(session, parsed);
+      }
       setEditing(undefined); await load();
     } catch (cause) { setModalError(messageFrom(cause)); }
     finally { setBusy(false); }
@@ -125,7 +110,6 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
           {!loading && visible.length === 0 ? <Feedback empty="No hay productos en esta categoría." /> : visible.map((product, index) => {
             const status = product.currentStock <= 0 ? ['Agotado', 'danger'] as const : product.currentStock <= product.stockMinimo ? ['Bajo stock', 'warning'] as const : ['Disponible', 'success'] as const;
             return <View key={product.id} style={[screenStyles.row, index === visible.length - 1 && screenStyles.rowLast]}>
-              <Image source={{ uri: product.imageUrl }} style={styles.productImage} />
               <View style={screenStyles.rowCopy}><Text style={screenStyles.rowTitle}>{product.name}</Text><Text style={screenStyles.rowDetail}>{product.sku} · {money(product.precio)}</Text></View>
               <View><Text style={screenStyles.value}>{product.currentStock}</Text><Text style={screenStyles.label}>unidades</Text></View>
               <StatusPill label={status[0]} tone={status[1]} />
@@ -139,11 +123,6 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
         <FormField label="Nombre" value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
         <FormField label="SKU" autoCapitalize="characters" value={form.sku} onChangeText={(sku) => setForm({ ...form, sku })} />
         <FormField label="Código de barras" value={form.barcode} onChangeText={(barcode) => setForm({ ...form, barcode })} />
-        <Text style={styles.imageLabel}>Imagen del producto</Text>
-        <View style={styles.imageEditor}>
-          <Image source={{ uri: pendingImage || form.imageUrl }} style={styles.imagePreview} contentFit="cover" />
-          <View style={styles.imageCopy}><Text style={styles.imageHint}>Selecciona una foto desde tu computadora o celular. Se mostrará también en la página pública para clientes.</Text><MiniButton label={pendingImage ? 'Cambiar imagen' : 'Seleccionar imagen'} onPress={() => void chooseImage()} /></View>
-        </View>
         <FormField label="Costo" keyboardType="decimal-pad" value={form.costo} onChangeText={(costo) => setForm({ ...form, costo })} />
         <FormField label="Precio de venta" keyboardType="decimal-pad" value={form.precio} onChangeText={(precio) => setForm({ ...form, precio })} />
         <FormField label="Stock mínimo" keyboardType="decimal-pad" value={form.stockMinimo} onChangeText={(stockMinimo) => setForm({ ...form, stockMinimo })} />
@@ -160,11 +139,6 @@ export function InventoryScreen({ session }: { session: AuthSession }) {
 const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 190 }, statLabel: { ...typography.label, color: colors.textMuted }, statValue: { ...typography.metric, color: colors.text, fontSize: 24, fontWeight: '800', marginTop: 9 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  productImage: { width: 58, height: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
-  imageLabel: { ...typography.label, color: colors.textMuted, fontWeight: '800' },
-  imageEditor: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  imagePreview: { width: 112, height: 82, borderRadius: 14, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
-  imageCopy: { flex: 1, minWidth: 190, gap: 8 }, imageHint: { ...typography.caption, color: colors.textMuted, lineHeight: 15, fontFamily: fontFamilies.body },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchInput: { flex: 1, minWidth: 180, height: 42, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, color: colors.text, paddingHorizontal: 13, fontFamily: fontFamilies.body },
   pagination: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: 16 },

@@ -12,15 +12,6 @@
     ],
     "plugins": [
       "expo-secure-store",
-      "expo-image",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Nodara ERP necesita acceso a tus fotos para asignar imágenes a los productos.",
-          "cameraPermission": "Nodara ERP necesita acceso a la cámara para fotografiar productos.",
-          "microphonePermission": false
-        }
-      ],
       [
         "expo-splash-screen",
         {

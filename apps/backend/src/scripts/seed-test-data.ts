@@ -216,8 +216,6 @@ for (let i = 1; i <= COUNTS.contacts; i++) {
         'Producto ' +
         i,
 
-      imageUrl: '',
-      hasImage: false,
       costo,
       precio,
       stockMinimo: randomInt(5, 50)

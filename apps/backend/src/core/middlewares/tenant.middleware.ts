@@ -9,7 +9,7 @@ export const tenantMiddleware: RequestHandler = (req, _res, next) => {
     '/api/auth/verify-email',
     '/api/auth/resend-verification'
   ];
-  if (publicPaths.includes(req.path)) return next();
+  if (publicPaths.includes(req.baseUrl + req.path)) return next();
 
   const headerTenantId = req.header('x-tenant-id')?.trim();
   const authenticatedTenantId = req.authTenantId;
