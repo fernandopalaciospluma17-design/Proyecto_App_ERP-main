@@ -1,0 +1,35 @@
+# PROGRESO — fuente de verdad del avance
+
+Reglas: solo Codex (o quien implemente) edita este archivo, **al cerrar un bloque**, con evidencia. Un bloque sin evidencia no cuenta como terminado. Estados: `pendiente`, `en curso`, `terminado`, `bloqueado`.
+
+## Baseline (llenar en el bloque 0.1)
+| Comando | Resultado | Fallos heredados |
+|---|---|---|
+| `pnpm --filter @erp/contracts build` | OK, salida 0 | Ninguno |
+| `pnpm --filter @erp/backend typecheck` | OK, salida 0 | Ninguno |
+| `pnpm --filter @erp/backend test` | OK, 17/17 pruebas, 6 archivos | Ninguno |
+| `pnpm --filter @erp/web-mobile typecheck` | OK, salida 0 | Ninguno |
+| `pnpm --filter @erp/web-mobile build` | OK, Expo exportó dist | Ninguno |
+
+## Estado por fase
+| Fase | Nombre | Estado | PR | Revisado por |
+|---|---|---|---|---|
+| 0 | Estabilizar base | en curso | | |
+| 1 | Base de construcción | pendiente | | |
+| 2 | Presupuestos y APU | pendiente | | |
+| 3 | Compras y almacén por obra | pendiente | | |
+| 4 | Control de obra y estimaciones | pendiente | | |
+| 5 | Subcontratos, personal y maquinaria | pendiente | | |
+| 6 | Finanzas y contabilidad | pendiente | | |
+| 7 | Reportes y tableros | pendiente | | |
+| 8 | Producción | pendiente | | |
+
+## Bloques cerrados
+Formato: `- [fase.bloque] fecha — PR #n — evidencia (comandos y resultado resumido) — pendientes/riesgos`
+
+- [0.1] 2026-11-29 — Cinco verificaciones correctas sobre 43ae480. Informe en [BASELINE.md](BASELINE.md). Pendiente la revisión del PR. Siguiente bloque previsto, 0.2.
+
+## Decisiones tomadas durante la implementación
+Formato: `- fecha — fase.bloque — decisión — motivo`
+
+(vacío)
