@@ -29,7 +29,8 @@ Formato: `- [fase.bloque] fecha — PR #n — evidencia (comandos y resultado re
 
 - [0.1] 2026-11-29 — [PR #1](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/1) — Cinco verificaciones correctas sobre 43ae480. Informe en [BASELINE.md](BASELINE.md). Pendiente la revisión del PR.
 - [0.2] 2026-11-29 — [PR #2](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/2) — Tienda pública retirada. Compilación de contratos, tipos de backend y web, 23/23 pruebas y exportación Expo correctas. Edge mostró el acceso al ERP desde un enlace antiguo. Sin migración de datos. Pendiente de revisión.
-- [0.3] 2026-11-29 — [PR #3](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/3) — Baja segura de productos. Compilación de contratos, tipos de backend y web, 29/29 pruebas y exportación Expo correctas. Seis pruebas de integración con MongoDB local cubren historial, saldo, permisos, aislamiento, reversión y concurrencia. Pendiente de revisión. Siguiente bloque previsto, 0.4.
+- [0.3] 2026-11-29 — [PR #3](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/3) — Baja segura de productos. Compilación de contratos, tipos de backend y web, 29/29 pruebas y exportación Expo correctas. Seis pruebas de integración con MongoDB local cubren historial, saldo, permisos, aislamiento, reversión y concurrencia. Pendiente de revisión.
+- [0.4] 2026-11-29 — [PR #4](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/4) — Cálculo decimal de facturas por línea. Compilaron contratos y web, pasaron ambos chequeos de tipos y 36/36 pruebas. La réplica local confirmó factura, asiento y movimiento. Pendiente de revisión. En 0.5, revisar el índice parcial de caja: MongoDB 7.0.24 rechazó la expresión de desigualdad sobre sourceId al crear el índice.
 
 ## Decisiones tomadas durante la implementación
 Formato: `- fecha — fase.bloque — decisión — motivo`
