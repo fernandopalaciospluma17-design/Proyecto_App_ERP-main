@@ -27,7 +27,7 @@ Reglas: solo Codex (o quien implemente) edita este archivo, **al cerrar un bloqu
 ## Bloques cerrados
 Formato: `- [fase.bloque] fecha — PR #n — evidencia (comandos y resultado resumido) — pendientes/riesgos`
 
-- [0.1] 2026-11-29 — Cinco verificaciones correctas sobre 43ae480. Informe en [BASELINE.md](BASELINE.md). Pendiente la revisión del PR. Siguiente bloque previsto, 0.2.
+- [0.1] 2026-11-29 — [PR #1](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/1) — Cinco verificaciones correctas sobre 43ae480. Informe en [BASELINE.md](BASELINE.md). Pendiente la revisión del PR. Siguiente bloque previsto, 0.2.
 
 ## Decisiones tomadas durante la implementación
 Formato: `- fecha — fase.bloque — decisión — motivo`
