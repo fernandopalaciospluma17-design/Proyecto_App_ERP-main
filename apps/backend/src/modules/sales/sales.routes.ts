@@ -90,7 +90,7 @@ router.patch(
   async (req, res, next) => {
     try {
       if (!req.tenantId) throw new AppError(400, 'Tenant requerido');
-      const invoice = await updateInvoiceStatus(req.tenantId, String(req.params.id), req.body.status);
+      const invoice = await updateInvoiceStatus(req.tenantId, String(req.params.id), req.body.status, req.user?.id);
       res.json({ success: true, data: invoice });
     } catch (error) { next(error); }
   }

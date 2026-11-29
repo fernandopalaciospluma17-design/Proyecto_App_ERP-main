@@ -12,6 +12,6 @@ const schema = new mongoose.Schema({
   sourceId: { type: String, default: '' }
 }, { timestamps: true });
 
-schema.index({ tenantId: 1, sourceType: 1, sourceId: 1 }, { unique: true, partialFilterExpression: { sourceId: { $type: 'string', $ne: '' } } });
+schema.index({ tenantId: 1, sourceType: 1, sourceId: 1 }, { unique: true, partialFilterExpression: { sourceId: { $type: 'string', $gt: '' } } });
 
 export const CashMovementModel = mongoose.model('CashMovement', schema);

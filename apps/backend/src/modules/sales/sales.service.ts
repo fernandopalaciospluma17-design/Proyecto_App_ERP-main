@@ -177,28 +177,51 @@ export async function getInvoiceById(tenantId: string, id: string) {
   return { ...invoice, id: String(invoice._id), status: invoice.status ?? 'pending' };
 }
 
-export async function updateInvoiceStatus(tenantId: string, id: string, status: 'paid' | 'cancelled') {
-  const invoice = await InvoiceModel.findOne({ _id: id, tenantId });
-  if (!invoice) throw new NotFoundError(`Factura con id '${id}' no encontrada`);
-  const currentStatus = invoice.status ?? 'pending';
-
-  if (currentStatus === 'cancelled') {
-    throw new ValidationError('La factura ya está cancelada.');
-  }
-  if (status === 'paid') {
-    if (currentStatus === 'paid') return { ...invoice.toObject(), id: invoice.id };
-    invoice.status = 'paid';
-    invoice.paidAt = new Date();
-    await invoice.save();
-    await CashMovementModel.updateOne(
-      { tenantId, sourceType: 'invoice', sourceId: invoice.id },
-      { $setOnInsert: { tenantId, type: 'income', category: 'Ventas', concept: `Cobro factura ${invoice.number}`, amount: invoice.total, occurredAt: invoice.paidAt, createdBy: 'system', sourceType: 'invoice', sourceId: invoice.id } },
-      { upsert: true }
-    );
-    return { ...invoice.toObject(), id: invoice.id };
-  }
-
+export async function updateInvoiceStatus(tenantId: string, id: string, status: 'paid' | 'cancelled', actorId = 'system') {
   return withTransaction(async (session: mongoose.ClientSession) => {
+    const invoice = await InvoiceModel.findOne({ _id: id, tenantId }).session(session);
+    if (!invoice) throw new NotFoundError(`Factura con id '${id}' no encontrada`);
+    if (invoice.status === 'cancelled') throw new ValidationError('La factura ya está cancelada.');
+
+    const wasPaid = invoice.status === 'paid';
+    const paidAt = invoice.paidAt;
+    const now = new Date();
+    if (invoice.status !== status) {
+      invoice.status = status;
+      invoice.paidAt = status === 'paid' ? now : null;
+      await invoice.save({ session });
+    }
+
+    if ((wasPaid || status === 'paid') && invoice.total > 0) {
+      const source = { tenantId, sourceId: invoice.id, sourceType: 'invoice' };
+      const original = await CashMovementModel.findOne(source).session(session).lean();
+      if (original && (original.type !== 'income' || original.amount !== invoice.total)) {
+        throw new ValidationError('El ingreso registrado no coincide con la factura. Revisa el movimiento de caja.');
+      }
+      if (!original) {
+        // Una factura heredada puede estar pagada sin ingreso por un fallo del flujo anterior.
+        if (wasPaid && status === 'paid') {
+          // Serializa dos reintentos que intenten recuperar el mismo cobro histórico.
+          await InvoiceModel.updateOne({ _id: invoice._id, tenantId }, { $inc: { __v: 1 } }, { session });
+        }
+        const occurredAt = wasPaid ? paidAt : now;
+        if (!occurredAt) throw new ValidationError('Falta la fecha del cobro histórico. Revisa la factura antes de continuar.');
+        await CashMovementModel.create([{
+          ...source, type: 'income', category: 'Ventas', concept: `Cobro factura ${invoice.number}`,
+          amount: invoice.total, occurredAt, createdBy: wasPaid ? 'system' : actorId
+        }], { session });
+      }
+      if (status === 'cancelled') {
+        await CashMovementModel.create([{
+          ...source, sourceType: 'invoice-cancel', type: 'expense', category: 'Ventas',
+          concept: `Cancelación del cobro de factura ${invoice.number}`,
+          amount: invoice.total, occurredAt: now, createdBy: actorId
+        }], { session });
+      }
+    }
+
+    if (status === 'paid') return { ...invoice.toObject(), id: invoice.id };
+
     for (const item of invoice.items) {
       await StockBalanceModel.updateOne(
         { tenantId, productId: item.productId },
@@ -214,14 +237,14 @@ export async function updateInvoiceStatus(tenantId: string, id: string, status: 
         type: 'ENTRADA',
         quantity: item.quantity,
         referenceId: `CANCELACION:${invoice.number}`,
-        occurredAt: new Date()
+        occurredAt: now
       })),
       { session }
     );
 
     await JournalEntryModel.create([{
       tenantId,
-      fecha: new Date(),
+      fecha: now,
       glosa: `Cancelación factura ${invoice.number}`,
       lines: [
         { accountId: 'accounts-receivable', debit: 0, credit: invoice.total },
@@ -229,13 +252,6 @@ export async function updateInvoiceStatus(tenantId: string, id: string, status: 
         { accountId: 'taxes-payable', debit: invoice.impuestos, credit: 0 }
       ]
     }], { session });
-
-    const updated = await InvoiceModel.findOneAndUpdate(
-      { _id: id, tenantId, status: { $ne: 'cancelled' } },
-      { $set: { status: 'cancelled', paidAt: null } },
-      { new: true, session }
-    );
-    if (!updated) throw new ValidationError('La factura ya fue cancelada.');
-    return { ...updated.toObject(), id: updated.id };
+    return { ...invoice.toObject(), id: invoice.id };
   });
 }
