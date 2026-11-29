@@ -22,7 +22,7 @@ const nodaraLogoPath = (() => {
 async function getExportData(tenantId: string) {
   const [tenant, products, balances, contacts, invoices] = await Promise.all([
     TenantModel.findById(tenantId).lean(),
-    ProductModel.find({ tenantId }).sort({ name: 1 }).lean(),
+    ProductModel.find({ tenantId }).select("sku barcode name costo precio stockMinimo").sort({ name: 1 }).lean(),
     StockBalanceModel.find({ tenantId }).lean(),
     ContactModel.find({ tenantId }).sort({ name: 1 }).lean(),
     InvoiceModel.find({ tenantId }).sort({ issuedAt: -1 }).lean()

@@ -30,7 +30,7 @@ router.get('/summary', requireRoles('admin', 'sales', 'inventory', 'accounting',
         { $match: { tenantId, status: { $nin: ['paid', 'cancelled'] } } },
         { $group: { _id: null, amount: { $sum: '$total' }, count: { $sum: 1 } } }
       ]),
-      ProductModel.find({ tenantId }).lean(),
+      ProductModel.find({ tenantId }).select("stockMinimo costo").lean(),
       StockBalanceModel.find({ tenantId }).lean(),
       ContactModel.aggregate([
         { $match: { tenantId } },

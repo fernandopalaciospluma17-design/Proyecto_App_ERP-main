@@ -11,7 +11,7 @@ export const authMiddleware: RequestHandler = (req, res, next) => {
     '/api/auth/verify-email',
     '/api/auth/resend-verification'
   ];
-  if (publicPaths.includes(req.path)) return next();
+  if (publicPaths.includes(req.baseUrl + req.path)) return next();
 
   const authHeader = req.header('authorization');
   const token = authHeader?.replace(/^Bearer\s+/i, '');

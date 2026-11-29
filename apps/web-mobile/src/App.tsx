@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFonts } from 'expo-font';
-import { ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { AppShell, type ScreenKey } from './components/AppShell';
 import { CommandPalette } from './components/CommandPalette';
 import { ScreenTransition } from './components/ui';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { AuthScreen } from './screens/AuthScreen';
-import { ActivityScreen, ContactsScreen, DashboardScreen, FinanceScreen, InventoryScreen, ProfileScreen, ProjectsScreen, PurchasesScreen, ReportsScreen, SalesScreen, StorefrontScreen, TeamScreen } from './screens/Screens';
+import { ActivityScreen, ContactsScreen, DashboardScreen, FinanceScreen, InventoryScreen, ProfileScreen, ProjectsScreen, PurchasesScreen, ReportsScreen, SalesScreen, TeamScreen } from './screens/Screens';
 import { getApiBaseUrl, pingApi } from './services/api.client';
 import { AuthApiError, getCurrentUser, type AuthSession } from './services/auth.client';
 import { clearActiveScreen, clearSession, loadActiveScreen, loadSession, saveActiveScreen, saveSession } from './services/auth.storage';
@@ -30,7 +30,6 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
-  const publicStoreTenant = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('store') : null;
 
   useKeyboardShortcuts(() => setPaletteOpen(true));
 
@@ -119,9 +118,6 @@ export default function App() {
     );
   }
 
-  if (publicStoreTenant && /^[0-9a-fA-F]{24}$/.test(publicStoreTenant)) {
-    return <StorefrontScreen tenantId={publicStoreTenant} />;
-  }
 
   if (!sessionReady) {
     return <View style={[styles.app, styles.loading]} />;

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, MetricCard, SectionTitle, SkeletonBlock, StatusPill } from '../components/ui';
 import type { AuthSession } from '../services/auth.client';
 import { getDashboard, getDataExportLink, seedSampleData, type DashboardSummary } from '../services/erp.client';
@@ -13,9 +13,6 @@ export function DashboardScreen({ session }: { session: AuthSession }) {
   const [actionMessage, setActionMessage] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
   const firstName = session.user.name.trim().split(/\s+/)[0] || 'usuario';
-  const customerPageUrl = Platform.OS === 'web' && typeof window !== 'undefined'
-    ? `${window.location.origin}?store=${encodeURIComponent(session.user.tenantId)}`
-    : `https://proyecto-app-androd.joseostincosetlmeneses.workers.dev?store=${encodeURIComponent(session.user.tenantId)}`;
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -112,7 +109,6 @@ const styles = StyleSheet.create({
   actionCopy: { flex: 1, minWidth: 230 },
   actionTitle: { ...typography.cardTitle, color: colors.text, fontSize: 15, fontWeight: '800' },
   actionDetail: { ...typography.label, color: colors.textMuted, lineHeight: 17, marginTop: 4, fontFamily: fontFamilies.body },
-  publicUrl: { ...typography.mono, color: colors.primaryBright, fontSize: 10, marginTop: 8 },
   missingCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderColor: colors.warning },
   missingTitle: { color: colors.warning, fontSize: 15, fontWeight: '900', fontFamily: fontFamilies.heading }
 });
