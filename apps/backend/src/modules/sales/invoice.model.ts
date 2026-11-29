@@ -6,6 +6,7 @@ const itemSchema = new mongoose.Schema(
     sku: { type: String, required: true },
     description: { type: String, required: true },
     quantity: { type: Number, required: true, min: 0.000001 },
+    lineTotal: { type: Number, min: 0 },
     unitPrice: { type: Number, required: true, min: 0 },
     taxRate: { type: Number, default: 0, min: 0 }
   },

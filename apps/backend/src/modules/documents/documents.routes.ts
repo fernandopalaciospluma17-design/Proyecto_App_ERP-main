@@ -119,7 +119,7 @@ router.get('/invoices/:id', async (req, res, next) => {
     for (const item of invoice.items) {
       if (y > 700) { doc.addPage(); drawHeader(); y = doc.y; }
       x = startX + 7;
-      const amount = item.quantity * item.unitPrice * (1 + item.taxRate);
+      const amount = item.lineTotal ?? (item.quantity * item.unitPrice * (1 + item.taxRate));
       const cells = [item.description, String(item.quantity), currency.format(item.unitPrice), currency.format(amount)];
       doc.fillColor(PDF_COLORS.text).fontSize(9);
       cells.forEach((cell, index) => {
