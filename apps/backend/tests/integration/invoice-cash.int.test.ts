@@ -1,3 +1,4 @@
+import { createTestUser } from '../helpers/user.js';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { once } from 'node:events';
@@ -15,6 +16,7 @@ import { AuditLogModel } from '../../src/modules/audit/audit.model.js';
 import { CashMovementModel } from '../../src/modules/finance/cash-movement.model.js';
 
 const auditWrites = vi.spyOn(AuditLogModel, 'create');
+const userIds = new Map<string, string>();
 let replica: MongoMemoryReplSet;
 let server: Server;
 let base: string;
@@ -27,6 +29,9 @@ beforeAll(async () => {
   vi.stubEnv('MONGODB_URI', uri);
   vi.stubEnv('JWT_SECRET', secret);
   await mongoose.connect(uri);
+  userIds.set('accounting', await createTestUser('constructora', 'accounting'));
+  userIds.set('inventory', await createTestUser('constructora', 'inventory'));
+  userIds.set('sales', await createTestUser('otra', 'sales'));
   const { createApp } = await import('../../src/app.js');
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
   server = createApp().listen(0, '127.0.0.1');
@@ -56,7 +61,7 @@ async function sale(number: string, price = 100) {
 }
 
 function patch(id: string, status: string, role = 'accounting', company = tenantId) {
-  const token = jwt.sign({ sub: 'cajera', tenantId: company, roles: [role] }, secret);
+  const token = jwt.sign({ sub: userIds.get(role), tenantId: company, roles: [role] }, secret);
   return fetch(base + '/api/sales/invoices/' + id + '/status', {
     method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ status })
@@ -69,14 +74,14 @@ it('registra un solo ingreso ante cobros simultáneos y compensa la cancelación
   const payments = await Promise.all([patch(id, 'paid'), patch(id, 'paid')]);
   expect(payments.map(r => r.status)).toEqual([200, 200]);
   const income = await CashMovementModel.findOne(key).lean();
-  expect(income).toMatchObject({ amount: 116, type: 'income', sourceType: 'invoice', createdBy: 'cajera' });
+  expect(income).toMatchObject({ amount: 116, type: 'income', sourceType: 'invoice', createdBy: userIds.get('accounting') });
   expect(await CashMovementModel.countDocuments(key)).toBe(1);
   const cancellations = await Promise.all([patch(id, 'cancelled'), patch(id, 'cancelled')]);
   expect(cancellations.map(r => r.status).sort()).toEqual([200, 422]);
   const movements = await CashMovementModel.find(key).sort({ sourceType: 1 }).lean();
   expect(movements).toHaveLength(2);
   expect(movements[0]).toEqual(income);
-  expect(movements[1]).toMatchObject({ sourceType: 'invoice-cancel', type: 'expense', amount: income!.amount, createdBy: 'cajera' });
+  expect(movements[1]).toMatchObject({ sourceType: 'invoice-cancel', type: 'expense', amount: income!.amount, createdBy: userIds.get('accounting') });
   expect(await StockBalanceModel.findOne({ tenantId, productId })).toMatchObject({ currentStock: 2 });
   expect(await JournalEntryModel.countDocuments({ tenantId, glosa: 'Cancelación factura ' + number })).toBe(1);
 });

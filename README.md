@@ -93,3 +93,11 @@ La interfaz responsive de Android y web comparte autenticacion y datos reales po
 La API calcula cada factura con cantidades a cuatro decimales y precios de venta a dos. Redondea por separado la base y el IVA de cada renglón al centavo más próximo, con las mitades hacia afuera de cero. Los totales de la factura son la suma de esos importes. Los secretos de MongoDB, JWT y Resend permanecen exclusivamente en el backend.
 
 Las cuentas nuevas reciben los datos iniciales al confirmar su correo. En una cuenta existente, el administrador puede cargarlos desde **Dashboard > Datos y exportaciones > Cargar datos iniciales**. La misma seccion contiene las descargas PDF y Excel; sus enlaces firmados vencen despues de cinco minutos.
+
+### Sesión y límites de solicitudes
+
+La API verifica los tokens de sesión con HS256 y consulta en MongoDB la empresa, el estado y los roles vigentes del usuario en cada solicitud protegida. Acepta cuerpos JSON de hasta 1 MiB.
+
+Por defecto, cada instancia admite 600 solicitudes por IP en una ventana de 60 segundos y hasta 20 de ellas en `/api/auth`. Los valores se configuran con `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS` y `AUTH_RATE_LIMIT_MAX`. Una respuesta 429 incluye `Retry-After`. Los contadores residen en memoria en cada instancia.
+
+`TRUST_PROXY_HOPS` vale 0 para conexiones directas. Detrás de un proxy inverso, configúralo con el número de saltos de confianza solo si todas las conexiones llegan por esa misma ruta y el proxy controla la cabecera de IP reenviada.

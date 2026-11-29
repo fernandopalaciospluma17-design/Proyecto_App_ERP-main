@@ -164,7 +164,7 @@ router.post('/login', async (req, res, next) => {
     const token = jwt.sign(
       { roles: user.roles, tenantId: user.tenantId },
       env.JWT_SECRET,
-      { subject: user.id, expiresIn: '8h' }
+      { algorithm: 'HS256', subject: user.id, expiresIn: '8h' }
     );
 
     res.json({

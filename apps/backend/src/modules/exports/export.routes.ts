@@ -16,7 +16,7 @@ router.post('/link', requireRoles('admin', 'sales', 'inventory', 'accounting'), 
     const token = jwt.sign(
       { scope: 'tenant-export', tenantId: req.tenantId, format },
       env.JWT_SECRET,
-      { subject: req.user?.id, expiresIn: '5m' }
+      { algorithm: 'HS256', subject: req.user?.id, expiresIn: '5m' }
     );
     const baseUrl = env.PUBLIC_API_URL.replace(/\/$/, '');
     res.json({ success: true, data: { url: `${baseUrl}/api/documents/export.${format}?token=${encodeURIComponent(token)}`, expiresInSeconds: 300 } });
