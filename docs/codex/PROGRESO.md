@@ -32,6 +32,8 @@ Formato: `- [fase.bloque] fecha — PR #n — evidencia (comandos y resultado re
 - [0.3] 2026-11-29 — [PR #3](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/3) — Baja segura de productos. Compilación de contratos, tipos de backend y web, 29/29 pruebas y exportación Expo correctas. Seis pruebas de integración con MongoDB local cubren historial, saldo, permisos, aislamiento, reversión y concurrencia. Pendiente de revisión.
 - [0.4] 2026-11-29 — [PR #4](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/4) — Cálculo decimal de facturas por línea. Compilaron contratos y web, pasaron ambos chequeos de tipos y 36/36 pruebas. La réplica local confirmó factura, asiento y movimiento. Pendiente de revisión. En 0.5, revisar el índice parcial de caja: MongoDB 7.0.24 rechazó la expresión de desigualdad sobre sourceId al crear el índice.
 
+- [0.5] 2026-11-29 — [PR #5](https://github.com/fernandopalaciospluma17-design/Proyecto_App_ERP-main/pull/5) — Cobros y cancelaciones transaccionales. Compilaron contratos, pasó el chequeo de tipos del backend y pasaron 45/45 pruebas. Nueve casos nuevos de integración en MongoDB local verificaron compensación, concurrencia, reversión y creación del índice de caja pendiente del bloque 0.4. Pendiente de revisión. Siguiente bloque previsto, 0.6.
+
 ## Decisiones tomadas durante la implementación
 Formato: `- fecha — fase.bloque — decisión — motivo`
 
