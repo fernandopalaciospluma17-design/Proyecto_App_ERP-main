@@ -1,4 +1,4 @@
-import { CreateInvoiceInputSchema, InvoiceSchema, JournalEntrySchema, type PaginationQuery } from '@erp/contracts';
+import { CreateInvoiceInputSchema, InvoiceSchema, JournalEntrySchema, add, mul, pct, round2, round4, sum, type PaginationQuery } from '@erp/contracts';
 import { withTransaction } from '../../core/database/transaction.helper.js';
 import { ValidationError, NotFoundError } from '../../core/errors/app-error.js';
 import { InvoiceModel } from './invoice.model.js';
@@ -9,12 +9,29 @@ import { JournalEntryModel } from '../accounting/journal.model.js';
 import { CashMovementModel } from '../finance/cash-movement.model.js';
 import type mongoose from 'mongoose';
 
-const money = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+type InvoiceLine = { quantity: number; unitPrice: number; taxRate: number };
 
-export function calculateInvoiceTotals(items: Array<{ quantity: number; unitPrice: number; taxRate: number }>) {
-  const subtotal = money(items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0));
-  const impuestos = money(items.reduce((sum, item) => sum + item.quantity * item.unitPrice * item.taxRate, 0));
-  return { subtotal, impuestos, total: money(subtotal + impuestos) };
+function priceInvoice<T extends InvoiceLine>(lines: T[]) {
+  const amounts = lines.map(line => {
+    const quantity = round4(line.quantity);
+    if (quantity <= 0) throw new ValidationError('La cantidad debe ser al menos 0.0001 después del redondeo.');
+    const unitPrice = round2(line.unitPrice);
+    const base = mul(quantity, unitPrice);
+    const net = round2(base);
+    const tax = round2(pct(base, line.taxRate));
+    const item = { ...line, quantity, unitPrice, lineTotal: round2(add(net, tax)) };
+    return { item, net, tax };
+  });
+  const subtotal = round2(sum(amounts.map(line => line.net)));
+  const impuestos = round2(sum(amounts.map(line => line.tax)));
+  return {
+    items: amounts.map(line => line.item),
+    totals: { subtotal, impuestos, total: round2(add(subtotal, impuestos)) }
+  };
+}
+
+export function calculateInvoiceTotals(items: InvoiceLine[]) {
+  return priceInvoice(items).totals;
 }
 
 export async function createInvoice(input: unknown) {
@@ -35,7 +52,7 @@ export async function createInvoice(input: unknown) {
   }).lean();
   const productsBySku = new Map(products.map((product) => [product.sku, product]));
 
-  const items = inputInvoice.items.map((item) => {
+  const lines = inputInvoice.items.map((item) => {
     const product = productsBySku.get(item.sku);
     if (!product || String(product._id) !== item.productId) {
       throw new ValidationError('Producto inválido para la factura', [
@@ -53,7 +70,7 @@ export async function createInvoice(input: unknown) {
     };
   });
 
-  const { subtotal, impuestos, total } = calculateInvoiceTotals(items);
+  const { items, totals: { subtotal, impuestos, total } } = priceInvoice(lines);
 
   const invoice = {
     ...inputInvoice,

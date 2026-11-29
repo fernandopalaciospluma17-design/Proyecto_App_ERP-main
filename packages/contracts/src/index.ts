@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export * from './money.js';
 
 export const TenantSchema = z.object({
   id: z.string().min(1),
@@ -81,6 +82,7 @@ export const InvoiceItemSchema = z.object({
   description: z.string(),
   quantity: z.number().positive(),
   unitPrice: z.number().nonnegative(),
+  lineTotal: z.number().nonnegative().optional(),
   // Decimal fraction: 0.16 represents 16%.
   taxRate: z.number().min(0).max(1).default(0)
 });

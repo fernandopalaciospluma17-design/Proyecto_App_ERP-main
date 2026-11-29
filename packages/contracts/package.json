@@ -12,6 +12,7 @@
     "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "decimal.js": "10",
     "zod": "^3.23.8"
   }
 }
