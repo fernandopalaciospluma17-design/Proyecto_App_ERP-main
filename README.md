@@ -83,7 +83,7 @@ La interfaz responsive de Android y web comparte autenticacion y datos reales po
 
 - registro, confirmacion de correo, bienvenida e inicio de sesion;
 - tablero con ventas, cuentas por cobrar, inventario y contactos;
-- alta y edicion de productos, existencias y movimientos de inventario;
+- alta, edición y baja de productos. La baja conserva existencias y movimientos históricos. Solo se elimina un producto vacío sin movimientos. El catálogo incluye los productos inactivos al consultar `GET /api/inventory/products?includeInactive=true`;
 - alta y edicion de clientes y proveedores;
 - emision, cobro y cancelacion de facturas con afectacion de inventario y contabilidad;
 - carga idempotente de datos iniciales por empresa (1,000 productos, 1,000 clientes, existencias y facturas de ejemplo);

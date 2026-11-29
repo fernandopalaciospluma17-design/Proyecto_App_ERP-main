@@ -1,4 +1,4 @@
-import type { CatalogPaginationQuery, CreateProductInput, StockAdjustmentInput, UpdateProductInput } from '@erp/contracts';
+import type { ProductListQuery, CreateProductInput, StockAdjustmentInput, UpdateProductInput } from '@erp/contracts';
 import type mongoose from 'mongoose';
 import { withTransaction } from '../../core/database/transaction.helper.js';
 import { AppError, NotFoundError, ValidationError } from '../../core/errors/app-error.js';
@@ -8,6 +8,7 @@ import { StockMovementModel } from './stock-movement.model.js';
 
 export type ProductRecord = {
   id: string;
+  isActive: boolean;
   sku: string;
   barcode: string;
   name: string;
@@ -22,6 +23,7 @@ export type ProductRecord = {
 function serializeProduct(product: Record<string, unknown>, currentStock: number): ProductRecord {
   return {
     id: String(product._id),
+    isActive: product.isActive !== false,
     sku: String(product.sku),
     barcode: String(product.barcode),
     name: String(product.name),
@@ -34,11 +36,13 @@ function serializeProduct(product: Record<string, unknown>, currentStock: number
   };
 }
 
-export async function listProducts(tenantId: string, options: CatalogPaginationQuery) {
+export async function listProducts(tenantId: string, options: ProductListQuery) {
   const page = options.page || 1;
   const limit = options.limit || 50;
   const skip = (page - 1) * limit;
   const filter: Record<string, unknown> = { tenantId };
+
+  if (!options.includeInactive) filter.isActive = { $ne: false };
 
   if (options.search) {
     filter.$or = [
@@ -49,7 +53,7 @@ export async function listProducts(tenantId: string, options: CatalogPaginationQ
   }
 
   const [products, total] = await Promise.all([
-    ProductModel.find(filter).select("sku barcode name costo precio stockMinimo createdAt updatedAt").sort({ name: 1 }).skip(skip).limit(limit).lean(),
+    ProductModel.find(filter).select("isActive sku barcode name costo precio stockMinimo createdAt updatedAt").sort({ name: 1 }).skip(skip).limit(limit).lean(),
     ProductModel.countDocuments(filter)
   ]);
   const productIds = products.map((product) => String(product._id));
@@ -100,7 +104,7 @@ export async function createProduct(tenantId: string, input: CreateProductInput)
 export async function updateProduct(tenantId: string, id: string, input: UpdateProductInput) {
   try {
     const product = await ProductModel.findOneAndUpdate(
-      { _id: id, tenantId },
+      { _id: id, tenantId, isActive: { $ne: false } },
       { $set: input },
       { new: true, runValidators: true }
     ).lean();
@@ -117,21 +121,33 @@ export async function updateProduct(tenantId: string, id: string, input: UpdateP
 
 export async function deleteProduct(tenantId: string, id: string) {
   return withTransaction(async (session: mongoose.ClientSession) => {
-    const product = await ProductModel.findOneAndDelete({ _id: id, tenantId }, { session }).lean();
+    const product = await ProductModel.findOneAndUpdate(
+      { _id: id, tenantId }, { $set: { isActive: false } }, { session }
+    ).lean();
     if (!product) throw new NotFoundError('Producto no encontrado.');
-    await Promise.all([
-      StockBalanceModel.deleteMany({ tenantId, productId: id }, { session }),
-      StockMovementModel.deleteMany({ tenantId, productId: id }, { session })
-    ]);
-    return { id, name: String(product.name) };
+
+    // Los ajustes anteriores guardaban el ID con las mayúsculas recibidas por HTTP.
+    const productId = String(product._id);
+    const stockKey = { tenantId, productId: new RegExp("^" + productId + "$", "i") };
+    const movement = await StockMovementModel.exists(stockKey).session(session);
+    const hasStock = await StockBalanceModel.exists({ ...stockKey, currentStock: { $ne: 0 } }).session(session);
+    if (!movement && !hasStock) {
+      await StockBalanceModel.deleteMany({ ...stockKey, currentStock: 0 }, { session });
+      await ProductModel.deleteOne({ tenantId, _id: product._id }, { session });
+    }
+    return { id: productId, name: product.name };
   });
 }
 
 export async function adjustStock(tenantId: string, id: string, input: StockAdjustmentInput) {
-  const product = await ProductModel.findOne({ _id: id, tenantId }).lean();
-  if (!product) throw new NotFoundError('Producto no encontrado.');
   return withTransaction(async (session: mongoose.ClientSession) => {
-    const filter: Record<string, unknown> = { tenantId, productId: id };
+    // La escritura en el producto serializa el ajuste con una baja concurrente.
+    const product = await ProductModel.findOneAndUpdate(
+      { tenantId, _id: id, isActive: { $ne: false } }, { $inc: { __v: 1 } }, { session }
+    ).lean();
+    if (!product) throw new NotFoundError('Producto no encontrado.');
+    const productId = String(product._id);
+    const filter: Record<string, unknown> = { tenantId, productId };
     if (input.quantity < 0) filter.currentStock = { $gte: Math.abs(input.quantity) };
 
     const balance = await StockBalanceModel.findOneAndUpdate(
@@ -148,7 +164,7 @@ export async function adjustStock(tenantId: string, id: string, input: StockAdju
 
     await StockMovementModel.create([{
       tenantId,
-      productId: id,
+      productId,
       type: input.quantity > 0 ? 'ENTRADA' : 'SALIDA',
       quantity: Math.abs(input.quantity),
       referenceId: `AJUSTE:${input.reason}`,

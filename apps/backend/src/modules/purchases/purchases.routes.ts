@@ -34,7 +34,7 @@ router.post('/', requireRoles('admin', 'accounting', 'purchasing'), async (req, 
     const supplier = await ContactModel.findOne({ _id: parsed.data.supplierId, tenantId, type: 'Proveedor' }).lean();
     if (!supplier) throw new AppError(422, 'Selecciona un proveedor válido.');
     const ids = [...new Set(parsed.data.items.map((item) => item.productId))];
-    const products = await ProductModel.find({ _id: { $in: ids }, tenantId }).lean();
+    const products = await ProductModel.find({ _id: { $in: ids }, tenantId, isActive: { $ne: false } }).lean();
     const byId = new Map(products.map((item) => [String(item._id), item]));
     if (products.length !== ids.length) throw new AppError(422, 'Uno de los productos no existe.');
     const items = parsed.data.items.map((item) => {

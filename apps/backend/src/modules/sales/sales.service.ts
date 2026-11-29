@@ -30,6 +30,7 @@ export async function createInvoice(input: unknown) {
   const skuList = [...new Set(inputInvoice.items.map((item) => item.sku))];
   const products = await ProductModel.find({
     tenantId: inputInvoice.tenantId,
+    isActive: { $ne: false },
     sku: { $in: skuList }
   }).lean();
   const productsBySku = new Map(products.map((product) => [product.sku, product]));

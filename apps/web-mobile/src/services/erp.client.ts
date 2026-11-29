@@ -33,6 +33,7 @@ export type DashboardSummary = {
 };
 
 export type ProductRecord = {
+  isActive: boolean;
   id: string;
   sku: string;
   barcode: string;
@@ -64,7 +65,7 @@ export type InvoiceRecord = {
   status: 'pending' | 'paid' | 'cancelled';
 };
 
-export type NewProduct = Omit<ProductRecord, 'id' | 'currentStock'> & { initialStock: number };
+export type NewProduct = Omit<ProductRecord, 'id' | 'isActive' | 'currentStock'> & { initialStock: number };
 export type NewContact = Omit<ContactRecord, 'id'>;
 export type NewInvoice = {
   number: string;
