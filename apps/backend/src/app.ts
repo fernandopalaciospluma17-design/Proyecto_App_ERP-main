@@ -1,5 +1,7 @@
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';
 import { authMiddleware } from './core/middlewares/auth.middleware.js';
 import { tenantMiddleware } from './core/middlewares/tenant.middleware.js';
 import { auditMiddleware } from './core/middlewares/audit.middleware.js';
@@ -22,13 +24,24 @@ import activityRoutes from './modules/activity/activity.routes.js';
 export function createApp(): Express {
   const app = express();
 
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
+  app.use(helmet());
+
   app.use(cors({
     origin(origin, callback) {
       if (!origin || env.CORS_ORIGINS.includes(origin)) return callback(null, true);
       callback(new AppError(403, 'Origen no permitido por CORS'));
     }
   }));
-  app.use(express.json({ limit: '2mb' }));
+  const limitOptions = {
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    standardHeaders: 'draft-8' as const,
+    legacyHeaders: false,
+    message: { success: false, error: 'Demasiadas solicitudes. Inténtalo de nuevo más tarde.' }
+  };
+  app.use(rateLimit({ ...limitOptions, limit: env.RATE_LIMIT_MAX, identifier: 'api' }));
+  app.use('/api/auth', rateLimit({ ...limitOptions, limit: env.AUTH_RATE_LIMIT_MAX, identifier: 'auth' }));
+  app.use(express.json({ limit: '1mb' }));
 
   // Endpoint de salud del sistema
   app.get('/health', (_req, res) => {
@@ -64,6 +77,10 @@ export function createApp(): Express {
 
   // Manejador global centralizado de errores
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error?.type === 'entity.too.large') {
+      res.status(413).json({ success: false, error: 'El cuerpo JSON supera el límite de 1 MiB.' });
+      return;
+    }
     if (error instanceof AppError) {
       res.status(error.statusCode).json({
         success: false,

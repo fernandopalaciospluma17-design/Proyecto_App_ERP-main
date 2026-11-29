@@ -107,7 +107,7 @@ router.post(
       const token = jwt.sign(
         { scope: 'invoice-document', invoiceId: String(req.params.id), tenantId: req.tenantId },
         env.JWT_SECRET,
-        { subject: req.user?.id, expiresIn: '5m' }
+        { algorithm: 'HS256', subject: req.user?.id, expiresIn: '5m' }
       );
       const baseUrl = env.PUBLIC_API_URL.replace(/\/$/, '');
       res.json({

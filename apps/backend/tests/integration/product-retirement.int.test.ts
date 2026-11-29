@@ -1,3 +1,4 @@
+import { createTestUser } from '../helpers/user.js';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { once } from 'node:events';
@@ -11,6 +12,7 @@ import { StockMovementModel } from '../../src/modules/inventory/stock-movement.m
 import { StockBalanceModel } from '../../src/modules/inventory/stock-balance.model.js';
 
 describe('baja de productos', () => {
+  const userIds = new Map<string, string>();
   let replica: MongoMemoryReplSet;
   let server: Server;
   let base: string;
@@ -23,6 +25,9 @@ describe('baja de productos', () => {
     vi.stubEnv('MONGODB_URI', uri);
     vi.stubEnv('JWT_SECRET', secret);
     await mongoose.connect(uri);
+    userIds.set('inventory', await createTestUser('empresa-a', 'inventory'));
+    userIds.set('sales', await createTestUser('empresa-a', 'sales'));
+    userIds.set('admin', await createTestUser('empresa-b', 'admin'));
     const { createApp } = await import('../../src/app.js');
     await Promise.all([ProductModel.init(), StockBalanceModel.init(), StockMovementModel.init()]);
     server = createApp().listen(0, '127.0.0.1');
@@ -38,7 +43,7 @@ describe('baja de productos', () => {
   });
 
   function request(path: string, method = 'GET', role = 'inventory', tenantId = tenant) {
-    const token = jwt.sign({ sub: 'usuario', tenantId, roles: [role] }, secret);
+    const token = jwt.sign({ sub: userIds.get(role), tenantId, roles: [role] }, secret);
     return fetch(base + path, { method, headers: { Authorization: 'Bearer ' + token } });
   }
 

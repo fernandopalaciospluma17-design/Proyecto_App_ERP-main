@@ -31,7 +31,7 @@ router.get('/export.:format', async (req, res, next) => {
     const token = typeof req.query.token === 'string' ? req.query.token : '';
     if (!token) throw new AppError(401, 'Enlace de exportación inválido.');
     const format = req.params.format;
-    const payload = jwt.verify(token, env.JWT_SECRET) as { scope?: string; tenantId?: string; format?: string };
+    const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as { scope?: string; tenantId?: string; format?: string };
     if (payload.scope !== 'tenant-export' || !payload.tenantId || payload.format !== format || !['pdf', 'xlsx'].includes(format)) {
       throw new AppError(403, 'El enlace no autoriza esta exportación.');
     }
@@ -57,7 +57,7 @@ router.get('/invoices/:id', async (req, res, next) => {
     const token = typeof req.query.token === 'string' ? req.query.token : '';
     if (!token) throw new AppError(401, 'Enlace de documento inválido.');
 
-    const payload = jwt.verify(token, env.JWT_SECRET) as {
+    const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as {
       scope?: string;
       invoiceId?: string;
       tenantId?: string;
