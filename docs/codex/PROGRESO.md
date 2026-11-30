@@ -1,5 +1,13 @@
 # Progreso de Nodara ERP
 
+## Inicio anticipado de fase 3
+
+El dueño solicitó continuar con la fase 3 antes del cierre de las anteriores. La rama `feat/fase-03-compras-almacen` parte de la beta de fase 2. Se inició el catálogo de almacenes centrales y de obra: el administrador crea registros y las consultas de usuarios con acceso limitado se restringen a sus obras asignadas.
+
+Verificación local: compilación de contratos y tipos del backend correctos; `pnpm --filter @erp/backend test`: 77 pruebas correctas en 20 archivos, con prueba de roles, validación y aislamiento entre empresas y obras.
+
+Este catálogo todavía no participa en los saldos ni en los movimientos existentes. Están pendientes la migración idempotente, la compatibilidad de ventas y compras, costos, movimientos por almacén y la interfaz. No considerar terminado el bloque 3.1 ni usar el catálogo como control de existencias.
+
 ## Inicio anticipado de fase 2
 
 El dueño autorizó implementar los cimientos necesarios de unidades e insumos y continuar con la fase 2. En la rama `feat/fase-02-presupuestos-apu` se añadió la creación y consulta paginada de unidades por empresa, la configuración de tipo, unidad y costo de referencia de productos existentes y el cálculo provisional de APU en el servidor. La fórmula de Q-003 sigue pendiente de validación del negocio.

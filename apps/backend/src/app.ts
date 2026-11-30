@@ -22,6 +22,7 @@ import teamRoutes from './modules/team/team.routes.js';
 import activityRoutes from './modules/activity/activity.routes.js';
 import unidadesRoutes from './modules/unidades/unidades.routes.js';
 import apuRoutes from './modules/apu/apu.routes.js';
+import almacenesRoutes from './modules/almacenes/almacenes.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -78,6 +79,7 @@ export function createApp(): Express {
   mountModule('/api/activity', activityRoutes);
   mountModule('/api/unidades', unidadesRoutes);
   mountModule('/api/apu', apuRoutes);
+  mountModule('/api/almacenes', almacenesRoutes);
 
   // Manejador global centralizado de errores
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
