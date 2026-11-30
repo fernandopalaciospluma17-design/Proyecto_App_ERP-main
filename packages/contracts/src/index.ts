@@ -168,9 +168,8 @@ export const PaginationQuerySchema = z.object({
 });
 export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
 
-export const CatalogPaginationQuerySchema = z.object({
-  page: z.coerce.number().int().positive().default(1),
-  limit: z.coerce.number().int().positive().max(100).default(50),
+export const CatalogPaginationQuerySchema = PaginationQuerySchema.pick({ page: true, limit: true }).extend({
+  limit: PaginationQuerySchema.shape.limit.removeDefault().default(50),
   search: z.string().trim().optional()
 });
 export type CatalogPaginationQuery = z.infer<typeof CatalogPaginationQuerySchema>;
@@ -180,10 +179,7 @@ export const ProductListQuerySchema = CatalogPaginationQuerySchema.extend({
 });
 export type ProductListQuery = z.infer<typeof ProductListQuerySchema>;
 
-export const ResourceIdParamsSchema = z.object({
-  id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Identificador inválido')
-});
-export type ResourceIdParams = z.infer<typeof ResourceIdParamsSchema>;
+export * from './resource-id.js';
 
 export const ApiErrorDetailSchema = z.object({
   field: z.string().optional(),
@@ -215,3 +211,8 @@ export type ApiResponse<T = unknown> = {
     totalPages?: number;
   };
 };
+
+export * from './projects.js';
+export * from './purchases.js';
+export * from './finance.js';
+export * from './team.js';

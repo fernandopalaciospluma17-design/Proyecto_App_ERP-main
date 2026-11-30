@@ -31,7 +31,7 @@ export async function listContacts(tenantId: string, options: CatalogPaginationQ
   }
 
   const [contacts, total] = await Promise.all([
-    ContactModel.find(filter).sort({ name: 1 }).skip(skip).limit(limit).lean(),
+    ContactModel.find(filter).sort({ name: 1, _id: 1 }).skip(skip).limit(limit).lean(),
     ContactModel.countDocuments(filter)
   ]);
 

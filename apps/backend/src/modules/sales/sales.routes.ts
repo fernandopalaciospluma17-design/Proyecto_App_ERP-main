@@ -52,7 +52,7 @@ router.get(
       res.json({
         success: true,
         data: result.items,
-        meta: result.meta
+        meta: result.meta, summary: result.summary
       });
     } catch (error) {
       next(error);

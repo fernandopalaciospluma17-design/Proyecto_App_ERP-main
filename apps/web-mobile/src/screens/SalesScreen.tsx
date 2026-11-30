@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { usePagedList, PageControls } from './PagedList';
+import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Card, SectionTitle, StatusPill } from '../components/ui';
 import { FormField, FormModal } from '../components/FormModal';
@@ -10,11 +11,11 @@ import { Feedback, messageFrom, MiniButton, money, ScreenHeading, screenStyles, 
 type DraftLine = { productId: string; quantity: string };
 
 export function SalesScreen({ session }: { session: AuthSession }) {
-  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const list = usePagedList(session, getInvoices);
+  const { items: invoices, loading, error, setError, load: loadInvoices } = list;
+  const [catalogError, setCatalogError] = useState('');
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [customerId, setCustomerId] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([{ productId: '', quantity: '1' }]);
@@ -23,27 +24,21 @@ export function SalesScreen({ session }: { session: AuthSession }) {
   const [customerQuery, setCustomerQuery] = useState('');
   const [productQuery, setProductQuery] = useState('');
 
-  const loadInvoices = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true);
-    setError('');
-    try { setInvoices(await getInvoices(session)); }
-    catch (cause) { setError(messageFrom(cause)); }
-    finally { if (showLoading) setLoading(false); }
-  }, [session]);
-
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const [invoiceData, productData, contactData] = await Promise.all([getInvoices(session), getProducts(session), getContacts(session)]);
-      setInvoices(invoiceData); setProducts(productData); setContacts(contactData.filter((contact) => contact.type === 'Cliente'));
-    } catch (cause) { setError(messageFrom(cause)); }
-    finally { setLoading(false); }
+  useEffect(() => {
+    let active = true;
+    setCatalogError('');
+    Promise.all([getProducts(session), getContacts(session)]).then(([products, contacts]) => {
+      if (active) {
+        setProducts(products);
+        setContacts(contacts.filter(contact => contact.type === 'Cliente'));
+      }
+    }).catch(cause => { if (active) setCatalogError(messageFrom(cause)); });
+    return () => { active = false; };
   }, [session]);
   useEffect(() => {
-    void load();
     const timer = setInterval(() => { void loadInvoices(false); }, 3_000);
     return () => clearInterval(timer);
-  }, [load, loadInvoices]);
+  }, [loadInvoices]);
 
   function openCreate() { setCustomerId(''); setLines([{ productId: '', quantity: '1' }]); setCustomerQuery(''); setProductQuery(''); setModalError(''); setCreating(true); }
 
@@ -59,7 +54,7 @@ export function SalesScreen({ session }: { session: AuthSession }) {
         items: selected.map(({ product, quantity }) => ({ productId: product!.id, sku: product!.sku, quantity, taxRate: 0.16 })),
         issuedAt: new Date().toISOString()
       });
-      setCreating(false); await load();
+      setCreating(false); await loadInvoices();
     } catch (cause) { setModalError(messageFrom(cause)); }
     finally { setBusy(false); }
   }
@@ -74,8 +69,8 @@ export function SalesScreen({ session }: { session: AuthSession }) {
     try { const { url } = await getInvoiceDocumentLink(session, invoice.id); await Linking.openURL(url); } catch (cause) { setError(messageFrom(cause)); }
   }
 
-  const sales = invoices.filter((item) => item.status !== 'cancelled').reduce((sum, item) => sum + item.total, 0);
-  const receivables = invoices.filter((item) => item.status === 'pending').reduce((sum, item) => sum + item.total, 0);
+  const sales = list.summary?.sales ?? 0;
+  const receivables = list.summary?.receivables ?? 0;
   const visibleContacts = contacts.filter((contact) => `${contact.name} ${contact.email ?? ''}`.toLowerCase().includes(customerQuery.trim().toLowerCase())).slice(0, 40);
   const visibleProducts = products.filter((product) => `${product.name} ${product.sku}`.toLowerCase().includes(productQuery.trim().toLowerCase())).slice(0, 40);
 
@@ -84,14 +79,14 @@ export function SalesScreen({ session }: { session: AuthSession }) {
       <ScrollView contentContainerStyle={screenStyles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeading eyebrow="VENTAS Y DOCUMENTOS" title="Facturas" subtitle="Registra ventas, actualiza pagos y genera documentos PDF." action="Nueva factura" onAction={openCreate} />
         <View style={styles.refreshRow}><Text style={styles.refreshHint}>Sincronización automática: las compras simuladas aparecen en aproximadamente 3 segundos.</Text><MiniButton label="Actualizar ventas" onPress={() => void loadInvoices()} /></View>
-        <Feedback loading={loading} error={error} />
+        <Feedback loading={loading} error={error || catalogError} />
         <View style={screenStyles.grid}>
           <Card style={styles.stat}><Text style={styles.statLabel}>Ventas registradas</Text><Text style={styles.statValue}>{money(sales)}</Text></Card>
           <Card style={styles.stat}><Text style={styles.statLabel}>Por cobrar</Text><Text style={styles.statValue}>{money(receivables)}</Text></Card>
-          <Card style={styles.stat}><Text style={styles.statLabel}>Documentos</Text><Text style={styles.statValue}>{invoices.length}</Text></Card>
+          <Card style={styles.stat}><Text style={styles.statLabel}>Documentos</Text><Text style={styles.statValue}>{list.total}</Text></Card>
         </View>
         <Card>
-          <SectionTitle title="Facturas" action={`${invoices.length} registros`} />
+          <SectionTitle title="Facturas" action={`${list.total} registros`} />
           {!loading && invoices.length === 0 ? <Feedback empty="Aún no hay facturas. Registra productos y clientes para emitir la primera." /> : invoices.map((invoice, index) => (
             <View key={invoice.id} style={[screenStyles.row, index === invoices.length - 1 && screenStyles.rowLast]}>
               <View style={screenStyles.rowCopy}><Text style={screenStyles.rowTitle}>{invoice.number}</Text><Text style={screenStyles.rowDetail}>{invoice.customer.name} · {shortDate(invoice.issuedAt)}{invoice.number.startsWith('SIM-WEB-') ? ' · Compra web simulada' : ''}</Text></View>
@@ -105,6 +100,7 @@ export function SalesScreen({ session }: { session: AuthSession }) {
             </View>
           ))}
         </Card>
+        <PageControls {...list} />
       </ScrollView>
       <FormModal visible={creating} title="Nueva factura" description="El precio se toma del catálogo y el stock se descuenta automáticamente." submitLabel="Emitir factura" busy={busy} error={modalError} onClose={() => setCreating(false)} onSubmit={() => void saveInvoice()}>
         <Text style={styles.formLabel}>Cliente</Text>

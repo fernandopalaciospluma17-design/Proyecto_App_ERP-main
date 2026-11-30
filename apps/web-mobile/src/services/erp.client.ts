@@ -3,6 +3,7 @@ import type { AuthSession } from './auth.client';
 
 type ApiEnvelope<T> = {
   success: boolean;
+  summary?: Record<string, number>;
   data?: T;
   error?: string;
   details?: Array<{ field?: string; message: string }>;
@@ -74,7 +75,7 @@ export type NewInvoice = {
   issuedAt: string;
 };
 
-export type PageResult<T> = { items: T[]; page: number; total: number; totalPages: number };
+export type PageResult<T> = { summary?: Record<string, number>; items: T[]; page: number; total: number; totalPages: number };
 export type PurchaseRecord = { id: string; number: string; supplier: { id: string; name: string }; items: Array<{ productId: string; sku: string; description: string; quantity: number; unitCost: number }>; total: number; status: 'draft' | 'ordered' | 'received' | 'cancelled'; expectedAt?: string; createdAt: string };
 export type FinanceRecord = { id: string; type: 'income' | 'expense'; category: string; concept: string; amount: number; occurredAt: string };
 export type FinanceData = { items: FinanceRecord[]; summary: { income: number; expense: number; balance: number } };
@@ -82,7 +83,7 @@ export type ProjectRecord = { id: string; name: string; client: string; descript
 export type TeamUser = { id: string; name: string; email: string; roles: string[]; isActive: boolean; createdAt: string };
 export type ActivityRecord = { id: string; userId: string; userName: string; action: string; resource: string; statusCode: number; timestamp: string };
 
-async function request<T>(session: AuthSession, path: string, init?: RequestInit): Promise<T> {
+async function requestEnvelope<T>(session: AuthSession, path: string, init?: RequestInit): Promise<ApiEnvelope<T> & { data: T }> {
   let response: Response;
   try {
     response = await fetch(`${getApiBaseUrl()}${path}`, {
@@ -104,14 +105,20 @@ async function request<T>(session: AuthSession, path: string, init?: RequestInit
     const detail = payload?.details?.[0]?.message;
     throw new ErpApiError(detail ?? payload?.error ?? 'La operación no pudo completarse.', response.status);
   }
-  return payload.data;
+  return { ...payload, data: payload.data };
+}
+
+async function request<T>(session: AuthSession, path: string, init?: RequestInit): Promise<T> {
+  return (await requestEnvelope<T>(session, path, init)).data;
+}
+
+function pageResult<T>(items: T[], meta: ApiEnvelope<unknown>['meta'], summary?: Record<string, number>): PageResult<T> {
+  return { items, summary, page: meta?.page ?? 1, total: meta?.total ?? items.length, totalPages: meta?.totalPages ?? 1 };
 }
 
 async function requestPage<T>(session: AuthSession, path: string): Promise<PageResult<T>> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, { cache: 'no-store', headers: { Authorization: `Bearer ${session.token}`, 'X-Tenant-Id': session.user.tenantId } });
-  const payload = await response.json().catch(() => null) as ApiEnvelope<T[]> | null;
-  if (!response.ok || !payload?.success || !payload.data) throw new ErpApiError(payload?.error ?? 'No se pudo cargar la página.', response.status);
-  return { items: payload.data, page: payload.meta?.page ?? 1, total: payload.meta?.total ?? payload.data.length, totalPages: payload.meta?.totalPages ?? 1 };
+  const payload = await requestEnvelope<T[]>(session, path);
+  return pageResult(payload.data, payload.meta, payload.summary);
 }
 
 async function getEveryPage<T>(session: AuthSession, path: string): Promise<T[]> {
@@ -133,21 +140,24 @@ export const getContacts = (session: AuthSession) => getEveryPage<ContactRecord>
 export const createContact = (session: AuthSession, contact: NewContact) => request<ContactRecord>(session, '/contacts', { method: 'POST', body: JSON.stringify(contact) });
 export const updateContact = (session: AuthSession, id: string, contact: Partial<NewContact>) => request<ContactRecord>(session, `/contacts/${id}`, { method: 'PATCH', body: JSON.stringify(contact) });
 export const deleteContact = (session: AuthSession, id: string) => request<{ id: string; name: string; type: ContactRecord['type'] }>(session, `/contacts/${id}`, { method: 'DELETE' });
-export const getInvoices = (session: AuthSession) => request<InvoiceRecord[]>(session, '/sales/invoices?limit=100');
+export const getInvoices = (session: AuthSession, page = 1) => requestPage<InvoiceRecord>(session, `/sales/invoices?page=${page}&limit=20`);
 export const createInvoice = (session: AuthSession, invoice: NewInvoice) => request<InvoiceRecord>(session, '/sales/invoices', { method: 'POST', body: JSON.stringify(invoice) });
 export const setInvoiceStatus = (session: AuthSession, id: string, status: 'paid' | 'cancelled') => request<InvoiceRecord>(session, `/sales/invoices/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
 export const getInvoiceDocumentLink = (session: AuthSession, id: string) => request<{ url: string; expiresInSeconds: number }>(session, `/sales/invoices/${id}/document-link`, { method: 'POST' });
 export const seedSampleData = (session: AuthSession) => request<{ products: number; contacts: number; customers: number; invoices: number; message: string }>(session, '/setup/sample-data', { method: 'POST' });
 export const getDataExportLink = (session: AuthSession, format: 'pdf' | 'xlsx') => request<{ url: string; expiresInSeconds: number }>(session, '/exports/link', { method: 'POST', body: JSON.stringify({ format }) });
-export const getPurchases = (session: AuthSession) => request<PurchaseRecord[]>(session, '/purchases');
+export const getPurchases = (session: AuthSession, page = 1) => requestPage<PurchaseRecord>(session, `/purchases?page=${page}&limit=20`);
 export const createPurchase = (session: AuthSession, input: { supplierId: string; expectedAt?: string; items: Array<{ productId: string; quantity: number; unitCost: number }> }) => request<PurchaseRecord>(session, '/purchases', { method: 'POST', body: JSON.stringify(input) });
 export const setPurchaseStatus = (session: AuthSession, id: string, status: 'ordered' | 'received' | 'cancelled') => request<PurchaseRecord>(session, `/purchases/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
-export const getFinance = (session: AuthSession) => request<FinanceData>(session, '/finance');
+export async function getFinance(session: AuthSession, page = 1) {
+  const { data, meta } = await requestEnvelope<FinanceData>(session, `/finance?page=${page}&limit=20`);
+  return pageResult(data.items, meta, data.summary);
+}
 export const createFinanceMovement = (session: AuthSession, input: { type: 'income' | 'expense'; category: string; concept: string; amount: number; occurredAt: string }) => request<FinanceRecord>(session, '/finance', { method: 'POST', body: JSON.stringify(input) });
-export const getProjects = (session: AuthSession) => request<ProjectRecord[]>(session, '/projects');
+export const getProjects = (session: AuthSession, page = 1) => requestPage<ProjectRecord>(session, `/projects?page=${page}&limit=20`);
 export const createProject = (session: AuthSession, input: Omit<ProjectRecord, 'id'>) => request<ProjectRecord>(session, '/projects', { method: 'POST', body: JSON.stringify(input) });
 export const updateProject = (session: AuthSession, id: string, input: Partial<Omit<ProjectRecord, 'id'>>) => request<ProjectRecord>(session, `/projects/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
-export const getTeam = (session: AuthSession) => request<TeamUser[]>(session, '/team');
+export const getTeam = (session: AuthSession, page = 1) => requestPage<TeamUser>(session, `/team?page=${page}&limit=20`);
 export const createTeamUser = (session: AuthSession, input: { name: string; email: string; password: string; role: string }) => request<TeamUser>(session, '/team', { method: 'POST', body: JSON.stringify(input) });
 export const updateTeamUser = (session: AuthSession, id: string, input: { role?: string; isActive?: boolean }) => request<TeamUser>(session, `/team/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
-export const getActivity = (session: AuthSession) => request<ActivityRecord[]>(session, '/activity');
+export const getActivity = (session: AuthSession, page = 1) => requestPage<ActivityRecord>(session, `/activity?page=${page}&limit=20`);
