@@ -1,5 +1,11 @@
 # Progreso de Nodara ERP
 
+## Interfaz beta de avances parciales
+
+En `feat/fase-05-beta-visual` se conectaron la bitácora desde Obras, el directorio de almacenes y una pantalla de unidades, configuración de insumos, conceptos y versiones de APU. La pantalla advierte que los saldos por almacén aún no están implementados y que la fórmula del APU requiere validación.
+
+Verificación local: tipos y exportación web correctos; suite de backend: 79 pruebas correctas en 21 archivos. No se verificó la interacción en navegador ni se ha desplegado esta rama. Las fases 1 a 5 siguen incompletas; faltan presupuestos, movimientos por almacén, estimaciones, subcontratos operativos, personal y maquinaria.
+
 ## Inicio anticipado de fase 5
 
 Por solicitud del dueño se inició el bloque 5.1 en `feat/fase-05-subcontratos-personal`: el directorio admite subcontratistas, especialidad y contacto, con filtro por tipo en servidor e interfaz. La baja de contactos ahora desactiva el registro; los contactos antiguos sin indicador se consideran activos.

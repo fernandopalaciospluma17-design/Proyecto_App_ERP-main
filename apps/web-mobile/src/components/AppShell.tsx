@@ -4,7 +4,7 @@ import { Brand, IconButton, SearchField, StatusPill } from './ui';
 import { colors, fontFamilies, radius, shadows, spacing, typography } from '../theme';
 import type { AuthUser } from '../services/auth.client';
 
-export type ScreenKey = 'dashboard' | 'sales' | 'inventory' | 'contacts' | 'purchases' | 'finance' | 'projects' | 'team' | 'activity' | 'reports' | 'profile';
+export type ScreenKey = 'dashboard' | 'sales' | 'inventory' | 'contacts' | 'purchases' | 'finance' | 'projects' | 'costos' | 'almacenes' | 'team' | 'activity' | 'reports' | 'profile';
 
 const navigation: Array<{ key: ScreenKey; label: string; glyph: string; roles?: string[] }> = [
   { key: 'dashboard', label: 'Dashboard', glyph: '⌂' },
@@ -14,6 +14,8 @@ const navigation: Array<{ key: ScreenKey; label: string; glyph: string; roles?: 
   { key: 'contacts', label: 'Contactos', glyph: '◎', roles: ['sales', 'accounting', 'purchasing', 'projects'] },
   { key: 'finance', label: 'Finanzas', glyph: '$', roles: ['accounting'] },
   { key: 'projects', label: 'Obras', glyph: '◇', roles: ['direccion', 'costos', 'residente', 'almacen', 'compras', 'contabilidad', 'tesoreria', 'maquinaria', 'consulta', 'projects', 'accounting', 'purchasing'] },
+  { key: 'costos', label: 'Conceptos y APU', glyph: '≡', roles: ['costos'] },
+  { key: 'almacenes', label: 'Almacenes', glyph: '▣', roles: ['direccion', 'costos', 'residente', 'almacen', 'compras', 'contabilidad', 'consulta'] },
   { key: 'team', label: 'Equipo', glyph: '♙', roles: ['admin'] },
   { key: 'activity', label: 'Actividad', glyph: '◷', roles: ['admin'] },
   { key: 'reports', label: 'Reportes', glyph: '▤', roles: ['accounting', 'sales'] },

@@ -82,6 +82,12 @@ export type PurchaseRecord = { id: string; number: string; supplier: { id: strin
 export type FinanceRecord = { id: string; type: 'income' | 'expense'; category: string; concept: string; amount: number; occurredAt: string };
 export type FinanceData = { items: FinanceRecord[]; summary: { income: number; expense: number; balance: number } };
 export type ProjectRecord = { id: string; name: string; client: string; description: string; status: 'planned' | 'active' | 'completed' | 'paused'; budget: number; progress: number; dueAt?: string };
+export type BitacoraRecord = { id: string; tipo: 'avance' | 'incidencia' | 'instruccion' | 'visita' | 'clima' | 'otro'; texto: string; fechaHecho: string; urlEvidencia?: string };
+export type AlmacenRecord = { id: string; nombre: string; tipo: 'central' | 'obra'; obraId?: string | null };
+export type UnidadRecord = { id: string; clave: string; nombre: string; decimales: number };
+export type ConceptoRecord = { id: string; clave: string; descripcion: string; unidadId: string; apuVigenteId?: string | null };
+export type ApuRecord = { id: string; version: number; precioUnitario: number; costoDirecto: number };
+export type ApuParametros = { herramientaPctMO: number; indirectoPct: number; financiamientoPct: number; utilidadPct: number; cargosAdicionalesPct: number };
 export type TeamUser = { id: string; name: string; email: string; roles: string[]; isActive: boolean; createdAt: string };
 export type ActivityRecord = { id: string; userId: string; userName: string; action: string; resource: string; statusCode: number; timestamp: string };
 
@@ -160,6 +166,18 @@ export const getProjects = (session: AuthSession, page = 1) => requestPage<Proje
 export const createProject = (session: AuthSession, input: Omit<ProjectRecord, 'id'>) => request<ProjectRecord>(session, '/projects', { method: 'POST', body: JSON.stringify(input) });
 export const updateProject = (session: AuthSession, id: string, input: Partial<Omit<ProjectRecord, 'id'>>) => request<ProjectRecord>(session, `/projects/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
 export const assignProjectUser = (session: AuthSession, projectId: string, userId: string, rolEnObra: string) => request(session, `/projects/${projectId}/team`, { method: 'POST', body: JSON.stringify({ userId, rolEnObra }) });
+export const getBitacora = (session: AuthSession, projectId: string, page = 1) => requestPage<BitacoraRecord>(session, `/projects/${projectId}/bitacora?page=${page}&limit=20`);
+export const createBitacora = (session: AuthSession, projectId: string, input: Omit<BitacoraRecord, 'id'>) => request<BitacoraRecord>(session, `/projects/${projectId}/bitacora`, { method: 'POST', body: JSON.stringify(input) });
+export const getAlmacenes = (session: AuthSession, page = 1) => requestPage<AlmacenRecord>(session, `/almacenes?page=${page}&limit=20`);
+export const createAlmacen = (session: AuthSession, input: { nombre: string; tipo: 'central' | 'obra'; obraId?: string }) => request<AlmacenRecord>(session, '/almacenes', { method: 'POST', body: JSON.stringify(input) });
+export const getUnidades = (session: AuthSession, page = 1) => requestPage<UnidadRecord>(session, `/unidades?page=${page}&limit=20`);
+export const createUnidad = (session: AuthSession, input: { clave: string; nombre: string; decimales: number }) => request<UnidadRecord>(session, '/unidades', { method: 'POST', body: JSON.stringify(input) });
+export const configurarInsumo = (session: AuthSession, id: string, input: { unidadId: string; tipo: string; costoReferencia: number }) => request(session, `/inventory/products/${id}/insumo`, { method: 'PATCH', body: JSON.stringify(input) });
+export const getConceptos = (session: AuthSession, page = 1) => requestPage<ConceptoRecord>(session, `/apu/conceptos?page=${page}&limit=20`);
+export const createConcepto = (session: AuthSession, input: { clave: string; descripcion: string; unidadId: string; categoria: string }) => request<ConceptoRecord>(session, '/apu/conceptos', { method: 'POST', body: JSON.stringify(input) });
+export const getApuVersiones = (session: AuthSession, id: string, page = 1) => requestPage<ApuRecord>(session, `/apu/conceptos/${id}/versiones?page=${page}&limit=20`);
+export const createApuVersion = (session: AuthSession, id: string, input: { lineas: { insumoId: string; consumo: number }[]; parametros: ApuParametros }) => request<ApuRecord>(session, `/apu/conceptos/${id}/versiones`, { method: 'POST', body: JSON.stringify(input) });
+export const activarApu = (session: AuthSession, conceptoId: string, apuId: string) => request(session, `/apu/conceptos/${conceptoId}/versiones/${apuId}/activar`, { method: 'POST' });
 export const getTeam = (session: AuthSession, page = 1) => requestPage<TeamUser>(session, `/team?page=${page}&limit=20`);
 export const createTeamUser = (session: AuthSession, input: { name: string; email: string; password: string; role: string }) => request<TeamUser>(session, '/team', { method: 'POST', body: JSON.stringify(input) });
 export const updateTeamUser = (session: AuthSession, id: string, input: { role?: string; isActive?: boolean }) => request<TeamUser>(session, `/team/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
