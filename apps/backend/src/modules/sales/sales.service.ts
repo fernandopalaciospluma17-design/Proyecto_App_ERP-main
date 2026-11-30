@@ -158,16 +158,25 @@ export async function listInvoices(tenantId: string, options: PaginationQuery) {
   const sortField = options.sortBy || 'issuedAt';
   const sortDirection = options.sortOrder === 'asc' ? 1 : -1;
 
-  const [invoices, total] = await Promise.all([
+  const [invoices, stats] = await Promise.all([
     InvoiceModel.find(filter)
-      .sort({ [sortField]: sortDirection })
+      .sort({ [sortField]: sortDirection, _id: sortDirection })
       .skip(skip)
       .limit(limit)
       .lean(),
-    InvoiceModel.countDocuments(filter)
+    InvoiceModel.aggregate<{ total: number; sales: number; receivables: number }>([
+      { $match: filter },
+      { $group: {
+        _id: null, total: { $sum: 1 },
+        sales: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, '$total', 0] } },
+        receivables: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$status', 'pending'] }, 'pending'] }, '$total', 0] } }
+      } }
+    ])
   ]);
 
+  const { total, sales, receivables } = stats[0] ?? { total: 0, sales: 0, receivables: 0 };
   return {
+    summary: { sales, receivables },
     items: invoices.map((invoice) => ({ ...invoice, id: String(invoice._id), status: invoice.status ?? 'pending' })),
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) }
   };

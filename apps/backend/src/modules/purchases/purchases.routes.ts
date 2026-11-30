@@ -1,6 +1,7 @@
+import { readPage, pageMeta } from '../../core/utils/pagination.js';
 import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
-import { z } from 'zod';
+import { CreatePurchaseInputSchema, UpdatePurchaseStatusSchema, ResourceIdParamsSchema } from '@erp/contracts';
 import { AppError } from '../../core/errors/app-error.js';
 import { requireRoles } from '../../core/middlewares/auth.middleware.js';
 import { withTransaction } from '../../core/database/transaction.helper.js';
@@ -11,24 +12,25 @@ import { StockMovementModel } from '../inventory/stock-movement.model.js';
 import { PurchaseModel } from './purchase.model.js';
 
 const router: Router = Router();
-const idSchema = z.string().regex(/^[0-9a-fA-F]{24}$/);
-const createSchema = z.object({
-  supplierId: idSchema,
-  expectedAt: z.coerce.date().optional(),
-  items: z.array(z.object({ productId: idSchema, quantity: z.number().int().positive().max(10000), unitCost: z.number().nonnegative() })).min(1).max(50)
-});
-const statusSchema = z.object({ status: z.enum(['ordered', 'received', 'cancelled']) });
 
 router.get('/', requireRoles('admin', 'accounting', 'purchasing'), async (req, res, next) => {
   try {
-    const items = await PurchaseModel.find({ tenantId: req.tenantId }).sort({ createdAt: -1 }).limit(100).lean();
-    res.json({ success: true, data: items.map((item) => ({ ...item, id: String(item._id) })) });
+    const { page, limit, skip } = readPage(req.query);
+    const filter = { tenantId: req.tenantId };
+    const [items, stats] = await Promise.all([
+      PurchaseModel.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+      PurchaseModel.aggregate<{ total: number; committed: number }>([
+        { $match: filter },
+        { $group: { _id: null, total: { $sum: 1 }, committed: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, '$total', 0] } } } }
+      ])
+    ]);
+    res.json({ success: true, meta: pageMeta(page, limit, stats[0]?.total ?? 0), summary: { committed: stats[0]?.committed ?? 0 }, data: items.map((item) => ({ ...item, id: String(item._id) })) });
   } catch (error) { next(error); }
 });
 
 router.post('/', requireRoles('admin', 'accounting', 'purchasing'), async (req, res, next) => {
   try {
-    const parsed = createSchema.safeParse(req.body);
+    const parsed = CreatePurchaseInputSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(422, 'Revisa el proveedor y los productos de la compra.');
     const tenantId = String(req.tenantId);
     const supplier = await ContactModel.findOne({ _id: parsed.data.supplierId, tenantId, type: 'Proveedor' }).lean();
@@ -49,8 +51,8 @@ router.post('/', requireRoles('admin', 'accounting', 'purchasing'), async (req, 
 
 router.patch('/:id/status', requireRoles('admin', 'accounting', 'purchasing'), async (req, res, next) => {
   try {
-    const parsedId = idSchema.safeParse(req.params.id);
-    const parsed = statusSchema.safeParse(req.body);
+    const parsedId = ResourceIdParamsSchema.shape.id.safeParse(req.params.id);
+    const parsed = UpdatePurchaseStatusSchema.safeParse(req.body);
     if (!parsedId.success || !parsed.success) throw new AppError(422, 'Cambio de estado inválido.');
     const tenantId = String(req.tenantId);
     const updated = await withTransaction(async (session) => {

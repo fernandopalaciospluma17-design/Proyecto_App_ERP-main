@@ -103,3 +103,9 @@ La API verifica los tokens de sesión con HS256 y consulta en MongoDB la empresa
 Por defecto, cada instancia admite 600 solicitudes por IP en una ventana de 60 segundos y hasta 20 de ellas en `/api/auth`. Los valores se configuran con `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS` y `AUTH_RATE_LIMIT_MAX`. Una respuesta 429 incluye `Retry-After`. Los contadores residen en memoria en cada instancia.
 
 `TRUST_PROXY_HOPS` vale 0 para conexiones directas. Detrás de un proxy inverso, configúralo con el número de saltos de confianza solo si todas las conexiones llegan por esa misma ruta y el proxy controla la cabecera de IP reenviada.
+
+### Paginación de la API
+
+Los listados de productos, contactos, facturas, compras, proyectos, movimientos de caja, equipo y actividad aceptan `page` desde 1 y `limit` entre 1 y 100. La respuesta incluye `meta.page`, `meta.limit`, `meta.total` y `meta.totalPages`. Una página posterior a la última devuelve una lista vacía. Un límite fuera del rango devuelve HTTP 422.
+
+Por ejemplo, `GET /api/projects?page=2&limit=20` devuelve los siguientes 20 proyectos de la empresa si existen. En caja, `data.items` contiene los movimientos de la página y `data.summary` muestra los totales de la empresa. Las pantallas permiten avanzar o retroceder sin volver a cargar el catálogo completo.
