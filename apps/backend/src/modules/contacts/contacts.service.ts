@@ -1,5 +1,5 @@
 import { escapeRegex } from '../../core/utils/escape-regex.js';
-import type { CatalogPaginationQuery, CreateContactInput, UpdateContactInput } from '@erp/contracts';
+import type { ContactListQuery, CreateContactInput, UpdateContactInput } from '@erp/contracts';
 import { NotFoundError } from '../../core/errors/app-error.js';
 import { ContactModel } from './contact.model.js';
 
@@ -7,20 +7,23 @@ function serializeContact(contact: Record<string, unknown>) {
   return {
     id: String(contact._id),
     name: String(contact.name),
-    type: contact.type === 'Proveedor' ? 'Proveedor' as const : 'Cliente' as const,
+    type: contact.type === 'Proveedor' ? 'Proveedor' as const : contact.type === 'Subcontratista' ? 'Subcontratista' as const : 'Cliente' as const,
     taxId: typeof contact.taxId === 'string' ? contact.taxId : '',
     email: typeof contact.email === 'string' ? contact.email : '',
     phone: typeof contact.phone === 'string' ? contact.phone : '',
+    contacto: typeof contact.contacto === 'string' ? contact.contacto : '',
+    especialidad: typeof contact.especialidad === 'string' ? contact.especialidad : '',
     createdAt: contact.createdAt,
     updatedAt: contact.updatedAt
   };
 }
 
-export async function listContacts(tenantId: string, options: CatalogPaginationQuery) {
+export async function listContacts(tenantId: string, options: ContactListQuery) {
   const page = options.page || 1;
   const limit = options.limit || 50;
   const skip = (page - 1) * limit;
-  const filter: Record<string, unknown> = { tenantId };
+  const filter: Record<string, unknown> = { tenantId, isActive: { $ne: false } };
+  if (options.type) filter.type = options.type;
   if (options.search) {
     const pattern = escapeRegex(options.search);
     filter.$or = [
@@ -48,7 +51,7 @@ export async function createContact(tenantId: string, input: CreateContactInput)
 
 export async function updateContact(tenantId: string, id: string, input: UpdateContactInput) {
   const contact = await ContactModel.findOneAndUpdate(
-    { _id: id, tenantId },
+    { _id: id, tenantId, isActive: { $ne: false } },
     { $set: input },
     { new: true, runValidators: true }
   ).lean();
@@ -57,7 +60,7 @@ export async function updateContact(tenantId: string, id: string, input: UpdateC
 }
 
 export async function deleteContact(tenantId: string, id: string) {
-  const contact = await ContactModel.findOneAndDelete({ _id: id, tenantId }).lean();
+  const contact = await ContactModel.findOneAndUpdate({ _id: id, tenantId, isActive: { $ne: false } }, { $set: { isActive: false } }, { new: true }).lean();
   if (!contact) throw new NotFoundError('Contacto no encontrado.');
   return { id, name: contact.name, type: contact.type };
 }

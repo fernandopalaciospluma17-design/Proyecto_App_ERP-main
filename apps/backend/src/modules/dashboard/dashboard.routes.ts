@@ -33,7 +33,7 @@ router.get('/summary', requireRoles('admin', 'sales', 'inventory', 'accounting',
       ProductModel.find({ tenantId }).select("stockMinimo costo").lean(),
       StockBalanceModel.find({ tenantId }).lean(),
       ContactModel.aggregate([
-        { $match: { tenantId } },
+        { $match: { tenantId, isActive: { $ne: false } } },
         { $group: { _id: '$type', count: { $sum: 1 } } }
       ]),
       InvoiceModel.find({ tenantId }).sort({ issuedAt: -1 }).limit(6).lean()

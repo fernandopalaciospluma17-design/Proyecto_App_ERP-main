@@ -48,10 +48,12 @@ export type ProductRecord = {
 export type ContactRecord = {
   id: string;
   name: string;
-  type: 'Cliente' | 'Proveedor';
+  type: 'Cliente' | 'Proveedor' | 'Subcontratista';
   taxId: string;
   email: string;
   phone: string;
+  contacto?: string;
+  especialidad?: string;
 };
 
 export type InvoiceRecord = {
@@ -135,7 +137,7 @@ export const createProduct = (session: AuthSession, product: NewProduct) => requ
 export const updateProduct = (session: AuthSession, id: string, product: Partial<NewProduct>) => request<ProductRecord>(session, `/inventory/products/${id}`, { method: 'PATCH', body: JSON.stringify(product) });
 export const deleteProduct = (session: AuthSession, id: string) => request<{ id: string; name: string }>(session, `/inventory/products/${id}`, { method: 'DELETE' });
 export const adjustProductStock = (session: AuthSession, id: string, quantity: number, reason: string) => request<ProductRecord>(session, `/inventory/products/${id}/adjust-stock`, { method: 'POST', body: JSON.stringify({ quantity, reason }) });
-export const getContactPage = (session: AuthSession, page = 1, search = '') => requestPage<ContactRecord>(session, `/contacts?page=${page}&limit=100&search=${encodeURIComponent(search)}`);
+export const getContactPage = (session: AuthSession, page = 1, search = '', type?: ContactRecord['type']) => requestPage<ContactRecord>(session, `/contacts?page=${page}&limit=100&search=${encodeURIComponent(search)}${type ? `&type=${encodeURIComponent(type)}` : ''}`);
 export const getContacts = (session: AuthSession) => getEveryPage<ContactRecord>(session, '/contacts');
 export const createContact = (session: AuthSession, contact: NewContact) => request<ContactRecord>(session, '/contacts', { method: 'POST', body: JSON.stringify(contact) });
 export const updateContact = (session: AuthSession, id: string, contact: Partial<NewContact>) => request<ContactRecord>(session, `/contacts/${id}`, { method: 'PATCH', body: JSON.stringify(contact) });

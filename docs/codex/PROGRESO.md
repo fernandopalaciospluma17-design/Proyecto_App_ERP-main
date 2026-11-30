@@ -1,5 +1,13 @@
 # Progreso de Nodara ERP
 
+## Inicio anticipado de fase 5
+
+Por solicitud del dueño se inició el bloque 5.1 en `feat/fase-05-subcontratos-personal`: el directorio admite subcontratistas, especialidad y contacto, con filtro por tipo en servidor e interfaz. La baja de contactos ahora desactiva el registro; los contactos antiguos sin indicador se consideran activos.
+
+Verificación local: contratos y tipos del backend correctos; backend: 79 pruebas correctas en 21 archivos; tipos y exportación web correctos. La interacción visual no se verificó en navegador.
+
+Faltan los subcontratos, personal, asistencia, raya, maquinaria y los costos reales. No se implementó la reactivación de contactos desde la interfaz. Las fases anteriores siguen abiertas y esta fase no está terminada.
+
 ## Inicio anticipado de fase 4
 
 Por solicitud del dueño se inició el bloque 4.6 en `feat/fase-04-control-obra`: bitácora de obra con entradas de solo creación, consulta paginada, filtros y acceso por obra. Compilación de contratos y tipos del backend correctos; suite del backend: 78 pruebas correctas en 20 archivos, incluida integración de permisos e inmutabilidad HTTP.
