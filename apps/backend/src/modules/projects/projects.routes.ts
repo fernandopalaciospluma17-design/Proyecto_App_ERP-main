@@ -8,8 +8,10 @@ import { ObraAsignacionModel } from './obra-asignacion.model.js';
 import { UserModel } from '../auth/user.model.js';
 import { accessibleObraIds, requireObraAccess } from '../../core/security/obra-access.js';
 import { obraPermissions } from '../../core/security/permissions.js';
+import bitacoraRoutes from '../bitacora/bitacora.routes.js';
 
 const router: Router = Router();
+router.use('/:id/bitacora', bitacoraRoutes);
 
 router.get('/', requireRoles(...obraPermissions.read), async (req, res, next) => {
   try {
