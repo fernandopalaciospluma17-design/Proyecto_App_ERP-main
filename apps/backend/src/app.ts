@@ -20,6 +20,8 @@ import financeRoutes from './modules/finance/finance.routes.js';
 import projectsRoutes from './modules/projects/projects.routes.js';
 import teamRoutes from './modules/team/team.routes.js';
 import activityRoutes from './modules/activity/activity.routes.js';
+import unidadesRoutes from './modules/unidades/unidades.routes.js';
+import apuRoutes from './modules/apu/apu.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -74,6 +76,8 @@ export function createApp(): Express {
   mountModule('/api/projects', projectsRoutes);
   mountModule('/api/team', teamRoutes);
   mountModule('/api/activity', activityRoutes);
+  mountModule('/api/unidades', unidadesRoutes);
+  mountModule('/api/apu', apuRoutes);
 
   // Manejador global centralizado de errores
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
