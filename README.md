@@ -109,3 +109,7 @@ Por defecto, cada instancia admite 600 solicitudes por IP en una ventana de 60 s
 Los listados de productos, contactos, facturas, compras, proyectos, movimientos de caja, equipo y actividad aceptan `page` desde 1 y `limit` entre 1 y 100. La respuesta incluye `meta.page`, `meta.limit`, `meta.total` y `meta.totalPages`. Una página posterior a la última devuelve una lista vacía. Un límite fuera del rango devuelve HTTP 422.
 
 Por ejemplo, `GET /api/projects?page=2&limit=20` devuelve los siguientes 20 proyectos de la empresa si existen. En caja, `data.items` contiene los movimientos de la página y `data.summary` muestra los totales de la empresa. Las pantallas permiten avanzar o retroceder sin volver a cargar el catálogo completo.
+
+### Folios de órdenes de compra
+
+Al guardar una orden nueva, la API asigna un folio como `OC-2026-000001`. Cada empresa tiene su propio consecutivo anual para la serie `OC`. El año corresponde a la zona `America/Mexico_City`. MongoDB confirma juntos el avance del contador y la orden. Si la transacción se revierte, el siguiente intento puede usar ese número. Las órdenes anteriores conservan su folio original.
