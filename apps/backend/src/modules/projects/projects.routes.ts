@@ -1,16 +1,21 @@
 import { readPage, pageMeta } from '../../core/utils/pagination.js';
 import { Router } from 'express';
-import { CreateProjectInputSchema, UpdateProjectInputSchema, ResourceIdParamsSchema } from '@erp/contracts';
+import { CreateProjectInputSchema, UpdateProjectInputSchema, ResourceIdParamsSchema, CreateObraAsignacionSchema } from '@erp/contracts';
 import { AppError } from '../../core/errors/app-error.js';
 import { requireRoles } from '../../core/middlewares/auth.middleware.js';
 import { ProjectModel } from './project.model.js';
+import { ObraAsignacionModel } from './obra-asignacion.model.js';
+import { UserModel } from '../auth/user.model.js';
+import { accessibleObraIds, requireObraAccess } from '../../core/security/obra-access.js';
+import { obraPermissions } from '../../core/security/permissions.js';
 
 const router: Router = Router();
 
-router.get('/', requireRoles('admin', 'projects', 'sales'), async (req, res, next) => {
+router.get('/', requireRoles(...obraPermissions.read), async (req, res, next) => {
   try {
     const { page, limit, skip } = readPage(req.query);
-    const filter = { tenantId: req.tenantId };
+    const ids = await accessibleObraIds(req);
+    const filter = { tenantId: req.tenantId, ...(ids === null ? {} : { _id: { $in: ids } }) };
     const [items, total] = await Promise.all([
       ProjectModel.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
       ProjectModel.countDocuments(filter)
@@ -19,7 +24,7 @@ router.get('/', requireRoles('admin', 'projects', 'sales'), async (req, res, nex
   } catch (error) { next(error); }
 });
 
-router.post('/', requireRoles('admin', 'projects'), async (req, res, next) => {
+router.post('/', requireRoles(...obraPermissions.create), async (req, res, next) => {
   try {
     const parsed = CreateProjectInputSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(422, 'Revisa los datos del proyecto.');
@@ -28,7 +33,7 @@ router.post('/', requireRoles('admin', 'projects'), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch('/:id', requireRoles('admin', 'projects'), async (req, res, next) => {
+router.patch('/:id', requireRoles(...obraPermissions.update), requireObraAccess(), async (req, res, next) => {
   try {
     const id = ResourceIdParamsSchema.shape.id.safeParse(req.params.id);
     const parsed = UpdateProjectInputSchema.safeParse(req.body);
@@ -36,6 +41,34 @@ router.patch('/:id', requireRoles('admin', 'projects'), async (req, res, next) =
     const item = await ProjectModel.findOneAndUpdate({ _id: id.data, tenantId: req.tenantId }, { $set: parsed.data }, { new: true, runValidators: true }).lean();
     if (!item) throw new AppError(404, 'Proyecto no encontrado.');
     res.json({ success: true, data: { ...item, id: String(item._id) } });
+  } catch (error) { next(error); }
+});
+
+router.get('/:id/team', requireRoles(...obraPermissions.manageTeam), requireObraAccess(), async (req, res, next) => {
+  try {
+    const { page, limit, skip } = readPage(req.query);
+    if (!await ProjectModel.exists({ _id: req.params.id, tenantId: req.tenantId })) throw new AppError(404, 'Obra no encontrada.');
+    const filter = { tenantId: req.tenantId, obraId: req.params.id };
+    const [items, total] = await Promise.all([
+      ObraAsignacionModel.find(filter).sort({ _id: 1 }).skip(skip).limit(limit).lean(),
+      ObraAsignacionModel.countDocuments(filter)
+    ]);
+    res.json({ success: true, data: items.map(item => ({ ...item, id: String(item._id) })), meta: pageMeta(page, limit, total) });
+  } catch (error) { next(error); }
+});
+
+router.post('/:id/team', requireRoles(...obraPermissions.manageTeam), requireObraAccess(), async (req, res, next) => {
+  try {
+    const parsed = CreateObraAsignacionSchema.safeParse(req.body);
+    if (!parsed.success) throw new AppError(422, 'Revisa los datos de la asignación.');
+    const [obra, user] = await Promise.all([
+      ProjectModel.exists({ _id: req.params.id, tenantId: req.tenantId }),
+      UserModel.exists({ _id: parsed.data.userId, tenantId: req.tenantId, isActive: true })
+    ]);
+    if (!obra || !user) throw new AppError(404, 'Obra o usuario no encontrado.');
+    const filter = { tenantId: req.tenantId, obraId: req.params.id, userId: parsed.data.userId };
+    const item = await ObraAsignacionModel.findOneAndUpdate(filter, { $set: { rolEnObra: parsed.data.rolEnObra } }, { upsert: true, new: true, runValidators: true }).lean();
+    res.status(201).json({ success: true, data: { ...item, id: String(item!._id) } });
   } catch (error) { next(error); }
 });
 
