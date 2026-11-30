@@ -1,5 +1,5 @@
 import { readPage, pageMeta } from '../../core/utils/pagination.js';
-import { randomBytes } from 'node:crypto';
+import { nextFolio } from '../../core/folios/next-folio.js';
 import { Router } from 'express';
 import { CreatePurchaseInputSchema, UpdatePurchaseStatusSchema, ResourceIdParamsSchema } from '@erp/contracts';
 import { AppError } from '../../core/errors/app-error.js';
@@ -33,18 +33,26 @@ router.post('/', requireRoles('admin', 'accounting', 'purchasing'), async (req, 
     const parsed = CreatePurchaseInputSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(422, 'Revisa el proveedor y los productos de la compra.');
     const tenantId = String(req.tenantId);
-    const supplier = await ContactModel.findOne({ _id: parsed.data.supplierId, tenantId, type: 'Proveedor' }).lean();
-    if (!supplier) throw new AppError(422, 'Selecciona un proveedor válido.');
-    const ids = [...new Set(parsed.data.items.map((item) => item.productId))];
-    const products = await ProductModel.find({ _id: { $in: ids }, tenantId, isActive: { $ne: false } }).lean();
-    const byId = new Map(products.map((item) => [String(item._id), item]));
-    if (products.length !== ids.length) throw new AppError(422, 'Uno de los productos no existe.');
-    const items = parsed.data.items.map((item) => {
-      const product = byId.get(item.productId)!;
-      return { ...item, sku: product.sku, description: product.name };
+    const input = parsed.data;
+    const purchase = await withTransaction(async session => {
+      const supplier = await ContactModel.findOne({ _id: input.supplierId, tenantId, type: 'Proveedor' }).session(session).lean();
+      if (!supplier) throw new AppError(422, 'Selecciona un proveedor válido.');
+      const ids = [...new Set(input.items.map((item) => item.productId))];
+      const products = await ProductModel.find({ _id: { $in: ids }, tenantId, isActive: { $ne: false } }).session(session).lean();
+      const byId = new Map(products.map((item) => [String(item._id), item]));
+      if (products.length !== ids.length) throw new AppError(422, 'Uno de los productos no existe.');
+      const items = input.items.map((item) => {
+        const product = byId.get(item.productId)!;
+        return { ...item, sku: product.sku, description: product.name };
+      });
+      const total = items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0);
+      const number = await nextFolio(tenantId, 'OC', session);
+      const order = new PurchaseModel({
+        tenantId, number, supplier: { id: String(supplier._id), name: supplier.name },
+        items, total, expectedAt: input.expectedAt
+      });
+      return order.save({ session });
     });
-    const total = items.reduce((sum, item) => sum + item.quantity * item.unitCost, 0);
-    const purchase = await PurchaseModel.create({ tenantId, number: `OC-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`, supplier: { id: String(supplier._id), name: supplier.name }, items, total, expectedAt: parsed.data.expectedAt });
     res.status(201).json({ success: true, data: { ...purchase.toObject(), id: purchase.id } });
   } catch (error) { next(error); }
 });
