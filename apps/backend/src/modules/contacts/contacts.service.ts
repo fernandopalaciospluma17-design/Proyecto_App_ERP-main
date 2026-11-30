@@ -1,3 +1,4 @@
+import { escapeRegex } from '../../core/utils/escape-regex.js';
 import type { CatalogPaginationQuery, CreateContactInput, UpdateContactInput } from '@erp/contracts';
 import { NotFoundError } from '../../core/errors/app-error.js';
 import { ContactModel } from './contact.model.js';
@@ -21,10 +22,11 @@ export async function listContacts(tenantId: string, options: CatalogPaginationQ
   const skip = (page - 1) * limit;
   const filter: Record<string, unknown> = { tenantId };
   if (options.search) {
+    const pattern = escapeRegex(options.search);
     filter.$or = [
-      { name: { $regex: options.search, $options: 'i' } },
-      { email: { $regex: options.search, $options: 'i' } },
-      { taxId: { $regex: options.search, $options: 'i' } }
+      { name: { $regex: pattern, $options: 'i' } },
+      { email: { $regex: pattern, $options: 'i' } },
+      { taxId: { $regex: pattern, $options: 'i' } }
     ];
   }
 

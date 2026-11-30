@@ -90,6 +90,8 @@ La interfaz responsive de Android y web comparte autenticacion y datos reales po
 - generacion de facturas PDF mediante enlaces firmados de corta duracion;
 - exportacion completa de productos, contactos y facturas en PDF y Excel (`.xlsx`).
 
+En inventario, contactos y ventas, la búsqueda encuentra fragmentos de texto sin distinguir mayúsculas de minúsculas. Los puntos, asteriscos, paréntesis y otros signos se buscan tal como se escriben.
+
 La API calcula cada factura con cantidades a cuatro decimales y precios de venta a dos. Redondea por separado la base y el IVA de cada renglón al centavo más próximo, con las mitades hacia afuera de cero. Los totales de la factura son la suma de esos importes. Los secretos de MongoDB, JWT y Resend permanecen exclusivamente en el backend.
 
 Las cuentas nuevas reciben los datos iniciales al confirmar su correo. En una cuenta existente, el administrador puede cargarlos desde **Dashboard > Datos y exportaciones > Cargar datos iniciales**. La misma seccion contiene las descargas PDF y Excel; sus enlaces firmados vencen despues de cinco minutos.

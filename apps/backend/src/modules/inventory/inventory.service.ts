@@ -1,3 +1,4 @@
+import { escapeRegex } from '../../core/utils/escape-regex.js';
 import type { ProductListQuery, CreateProductInput, StockAdjustmentInput, UpdateProductInput } from '@erp/contracts';
 import type mongoose from 'mongoose';
 import { withTransaction } from '../../core/database/transaction.helper.js';
@@ -45,10 +46,11 @@ export async function listProducts(tenantId: string, options: ProductListQuery) 
   if (!options.includeInactive) filter.isActive = { $ne: false };
 
   if (options.search) {
+    const pattern = escapeRegex(options.search);
     filter.$or = [
-      { name: { $regex: options.search, $options: 'i' } },
-      { sku: { $regex: options.search, $options: 'i' } },
-      { barcode: { $regex: options.search, $options: 'i' } }
+      { name: { $regex: pattern, $options: 'i' } },
+      { sku: { $regex: pattern, $options: 'i' } },
+      { barcode: { $regex: pattern, $options: 'i' } }
     ];
   }
 

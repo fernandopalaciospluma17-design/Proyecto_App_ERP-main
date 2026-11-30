@@ -1,3 +1,4 @@
+import { escapeRegex } from '../../core/utils/escape-regex.js';
 import { CreateInvoiceInputSchema, InvoiceSchema, JournalEntrySchema, add, mul, pct, round2, round4, sum, type PaginationQuery } from '@erp/contracts';
 import { withTransaction } from '../../core/database/transaction.helper.js';
 import { ValidationError, NotFoundError } from '../../core/errors/app-error.js';
@@ -147,9 +148,10 @@ export async function listInvoices(tenantId: string, options: PaginationQuery) {
   const filter: Record<string, unknown> = { tenantId };
 
   if (options.search) {
+    const pattern = escapeRegex(options.search);
     filter.$or = [
-      { number: { $regex: options.search, $options: 'i' } },
-      { 'customer.name': { $regex: options.search, $options: 'i' } }
+      { number: { $regex: pattern, $options: 'i' } },
+      { 'customer.name': { $regex: pattern, $options: 'i' } }
     ];
   }
 
