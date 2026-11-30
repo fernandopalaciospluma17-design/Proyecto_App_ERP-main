@@ -6,7 +6,9 @@ El dueño autorizó implementar los cimientos necesarios de unidades e insumos y
 
 Verificación local: compilación de contratos y tipos del backend correctos; `pnpm --filter @erp/backend test`: 75 pruebas correctas en 20 archivos, con caso golden y pruebas de permisos, validación y aislamiento de empresa.
 
-Avance parcial: no se implementaron todavía el catálogo completo ni las semillas de unidades, migración de insumos, validación de unidades en stock/compras, versiones persistentes de APU, conceptos, presupuestos o interfaz. Falta implementar `controlaInventario` en las operaciones heredadas de inventario. No considerar estos bloques terminados ni usar esta beta para operaciones reales.
+Se añadió la creación y consulta de conceptos y versiones de APU, con costos guardados como instantáneas y una versión vigente por concepto. La creación del número de versión y del APU usa una transacción. La suite completa del backend pasó con 76 pruebas en 20 archivos; la integración comprueba versiones simultáneas, reversión, aislamiento y conservación de costos anteriores.
+
+Avance parcial: no se implementaron todavía el catálogo completo ni las semillas de unidades, migración de insumos, validación de unidades en stock/compras, básicos anidados de APU, presupuestos o interfaz. Falta implementar `controlaInventario` en las operaciones heredadas de inventario. No considerar estos bloques terminados ni usar esta beta para operaciones reales.
 
 ## Inicio anticipado de la beta de fase 1
 

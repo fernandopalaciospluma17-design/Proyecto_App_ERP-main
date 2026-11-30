@@ -16,6 +16,7 @@ let admin: string;
 let resident: string;
 let foreignAdmin: string;
 let productId: string;
+let unitId: string;
 const params = { herramientaPctMO: 0, indirectoPct: 10, financiamientoPct: 0, utilidadPct: 0, cargosAdicionalesPct: 0 };
 
 beforeAll(async () => {
@@ -54,6 +55,7 @@ it('configura unidades e insumos por empresa y calcula con costos del servidor',
   const created = await request('/unidades', admin, 'POST', { clave: 'm3', nombre: 'Metro cúbico', decimales: 4 });
   expect(created.status).toBe(201);
   const unit = (await created.json()).data;
+  unitId = unit.id;
   const config = { unidadId: unit.id, tipo: 'material', costoReferencia: 100 };
   expect((await request('/inventory/products/' + productId + '/insumo', foreignAdmin, 'PATCH', config)).status).toBe(404);
   expect((await request('/inventory/products/' + productId + '/insumo', admin, 'PATCH', config)).status).toBe(200);
@@ -65,4 +67,34 @@ it('configura unidades e insumos por empresa y calcula con costos del servidor',
   expect((await response.json()).data).toEqual({ costoDirecto: 200, precioUnitario: 220 });
   expect((await request('/apu/calcular', admin, 'POST', { ...body, lineas: [{ ...body.lineas[0], costoUnitario: 1 }] })).status).toBe(422);
   await vi.waitFor(async () => expect(await AuditLogModel.countDocuments({})).toBe(8));
+});
+
+it('guarda versiones inmutables y revierte el contador ante un insumo inválido', async () => {
+  const conceptResponse = await request('/apu/conceptos', admin, 'POST', { clave: 'CON-1', descripcion: 'Concepto', unidadId: unitId });
+  expect(conceptResponse.status).toBe(201);
+  const concept = (await conceptResponse.json()).data;
+  const path = '/apu/conceptos/' + concept.id + '/versiones';
+  const body = { lineas: [{ insumoId: productId, consumo: 2 }], parametros: params };
+  expect((await request(path, resident, 'POST', body)).status).toBe(403);
+  expect((await request(path, foreignAdmin, 'POST', body)).status).toBe(404);
+  expect((await request(path, admin, 'POST', { ...body, lineas: [{ insumoId: '0123456789abcdef01234567', consumo: 1 }] })).status).toBe(422);
+  const firstResponse = await request(path, admin, 'POST', body);
+  expect(firstResponse.status).toBe(201);
+  const first = (await firstResponse.json()).data;
+  expect(first).toMatchObject({ version: 1, precioUnitario: 220, lineas: [{ costoUnitarioSnap: 100 }] });
+  await ProductModel.updateOne({ _id: productId, tenantId: 'a' }, { $set: { costoReferencia: 150 } });
+  const secondResponse = await request(path, admin, 'POST', body);
+  expect(secondResponse.status).toBe(201);
+  const second = (await secondResponse.json()).data;
+  expect(second).toMatchObject({ version: 2, precioUnitario: 330, lineas: [{ costoUnitarioSnap: 150 }] });
+  expect((await request(path + '/' + first.id + '/activar', admin, 'POST')).status).toBe(200);
+  const versions = await (await request(path, resident)).json();
+  expect(versions.data).toHaveLength(2);
+  expect(versions.data[1]).toMatchObject({ version: 1, precioUnitario: 220, lineas: [{ costoUnitarioSnap: 100 }] });
+  expect((await request(path, foreignAdmin)).status).toBe(404);
+  const concurrent = await Promise.all([request(path, admin, 'POST', body), request(path, admin, 'POST', body)]);
+  expect(concurrent.map(response => response.status)).toEqual([201, 201]);
+  const concurrentVersions = await Promise.all(concurrent.map(response => response.json()));
+  expect(concurrentVersions.map(result => result.data.version).sort()).toEqual([3, 4]);
+  await vi.waitFor(async () => expect(await AuditLogModel.countDocuments({})).toBe(17));
 });
