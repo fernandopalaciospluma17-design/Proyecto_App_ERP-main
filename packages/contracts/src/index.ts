@@ -53,10 +53,12 @@ export const ContactSchema = z.object({
   id: z.string().optional(),
   tenantId: z.string().min(1),
   name: z.string().trim().min(2).max(140),
-  type: z.enum(['Cliente', 'Proveedor']).default('Cliente'),
+  type: z.enum(['Cliente', 'Proveedor', 'Subcontratista']).default('Cliente'),
   taxId: z.string().trim().max(40).optional(),
   email: z.union([z.string().trim().email(), z.literal('')]).optional(),
-  phone: z.string().trim().max(40).optional()
+  phone: z.string().trim().max(40).optional(),
+  contacto: z.string().trim().max(100).optional(),
+  especialidad: z.string().trim().max(120).optional()
 });
 export type Contact = z.infer<typeof ContactSchema>;
 
@@ -173,6 +175,8 @@ export const CatalogPaginationQuerySchema = PaginationQuerySchema.pick({ page: t
   search: z.string().trim().optional()
 });
 export type CatalogPaginationQuery = z.infer<typeof CatalogPaginationQuerySchema>;
+export const ContactListQuerySchema = CatalogPaginationQuerySchema.extend({ type: z.enum(['Cliente', 'Proveedor', 'Subcontratista']).optional() });
+export type ContactListQuery = z.infer<typeof ContactListQuerySchema>;
 
 export const ProductListQuerySchema = CatalogPaginationQuerySchema.extend({
   includeInactive: z.enum(['true', 'false']).optional().transform(value => value === 'true')

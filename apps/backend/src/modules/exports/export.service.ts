@@ -24,7 +24,7 @@ async function getExportData(tenantId: string) {
     TenantModel.findById(tenantId).lean(),
     ProductModel.find({ tenantId }).select("sku barcode name costo precio stockMinimo").sort({ name: 1 }).lean(),
     StockBalanceModel.find({ tenantId }).lean(),
-    ContactModel.find({ tenantId }).sort({ name: 1 }).lean(),
+    ContactModel.find({ tenantId, isActive: { $ne: false } }).sort({ name: 1 }).lean(),
     InvoiceModel.find({ tenantId }).sort({ issuedAt: -1 }).lean()
   ]);
   const stock = new Map(balances.map((balance) => [String(balance.productId), balance.currentStock]));

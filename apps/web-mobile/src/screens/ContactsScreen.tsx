@@ -11,7 +11,7 @@ const emptyContact: NewContact = { name: '', type: 'Cliente', taxId: '', email: 
 
 export function ContactsScreen({ session }: { session: AuthSession }) {
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
-  const [filter, setFilter] = useState<'Todos' | 'Cliente' | 'Proveedor'>('Todos');
+  const [filter, setFilter] = useState<'Todos' | ContactRecord['type']>('Todos');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -27,9 +27,9 @@ export function ContactsScreen({ session }: { session: AuthSession }) {
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
     setError('');
-    try { const result = await getContactPage(session, page, appliedSearch); setContacts(result.items); setTotal(result.total); setTotalPages(result.totalPages); } catch (cause) { setError(messageFrom(cause)); }
+    try { const result = await getContactPage(session, page, appliedSearch, filter === 'Todos' ? undefined : filter); setContacts(result.items); setTotal(result.total); setTotalPages(result.totalPages); } catch (cause) { setError(messageFrom(cause)); }
     finally { if (showLoading) setLoading(false); }
-  }, [appliedSearch, page, session]);
+  }, [appliedSearch, filter, page, session]);
   useEffect(() => {
     void load();
     const timer = setInterval(() => { void load(false); }, 5_000);
@@ -37,7 +37,7 @@ export function ContactsScreen({ session }: { session: AuthSession }) {
   }, [load]);
   const visible = useMemo(() => contacts.filter((contact) => filter === 'Todos' || contact.type === filter), [contacts, filter]);
 
-  function open(contact: ContactRecord | null) { setEditing(contact); setForm(contact ? { name: contact.name, type: contact.type, taxId: contact.taxId, email: contact.email, phone: contact.phone } : emptyContact); setModalError(''); }
+  function open(contact: ContactRecord | null) { setEditing(contact); setForm(contact ? { name: contact.name, type: contact.type, taxId: contact.taxId, email: contact.email, phone: contact.phone, contacto: contact.contacto, especialidad: contact.especialidad } : emptyContact); setModalError(''); }
 
   async function save() {
     if (form.name.trim().length < 2) { setModalError('Escribe el nombre del contacto.'); return; }
@@ -58,14 +58,14 @@ export function ContactsScreen({ session }: { session: AuthSession }) {
   }
 
   function confirmDelete(contact: ContactRecord) {
-    const message = `Se eliminará ${contact.name} del directorio. Las ventas o compras históricas conservarán sus datos.`;
+    const message = `Se desactivará ${contact.name} del directorio. Las ventas o compras históricas conservarán sus datos.`;
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       if (window.confirm(message)) void removeContact(contact);
       return;
     }
-    Alert.alert(`Eliminar ${contact.type.toLowerCase()}`, message, [
+    Alert.alert(`Desactivar ${contact.type.toLowerCase()}`, message, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => void removeContact(contact) }
+      { text: 'Desactivar', style: 'destructive', onPress: () => void removeContact(contact) }
     ]);
   }
 
@@ -79,7 +79,7 @@ export function ContactsScreen({ session }: { session: AuthSession }) {
           <Card style={styles.stat}><Text style={styles.statValue}>{contacts.filter((item) => item.type === 'Cliente').length}</Text><Text style={styles.statLabel}>Clientes en esta página</Text></Card>
         </View>
         <View style={styles.searchRow}><TextInput value={search} onChangeText={setSearch} onSubmitEditing={() => { setPage(1); setAppliedSearch(search.trim()); }} placeholder="Buscar nombre, correo o RFC" placeholderTextColor={colors.textDim} style={styles.searchInput} /><MiniButton label="Buscar" onPress={() => { setPage(1); setAppliedSearch(search.trim()); }} /></View>
-        <View style={styles.filters}>{(['Todos', 'Cliente', 'Proveedor'] as const).map((label) => <MiniButton key={label} label={label} onPress={() => setFilter(label)} tone={filter === label ? 'success' : 'normal'} />)}</View>
+        <View style={styles.filters}>{(['Todos', 'Cliente', 'Proveedor', 'Subcontratista'] as const).map((label) => <MiniButton key={label} label={label} onPress={() => { setPage(1); setFilter(label); }} tone={filter === label ? 'success' : 'normal'} />)}</View>
         <Card>
           <SectionTitle title="Directorio" action={`${visible.length} contactos`} />
           {!loading && visible.length === 0 ? <Feedback empty="Aún no hay contactos. Agrega el primero." /> : visible.map((contact, index) => (
@@ -87,7 +87,7 @@ export function ContactsScreen({ session }: { session: AuthSession }) {
               <View style={styles.avatar}><Text style={styles.avatarText}>{contact.name.charAt(0).toUpperCase()}</Text></View>
               <View style={screenStyles.rowCopy}><Text style={screenStyles.rowTitle}>{contact.name}</Text><Text style={screenStyles.rowDetail}>{contact.email || 'Sin correo'} · {contact.phone || 'Sin teléfono'}{contact.taxId ? ` · ${contact.taxId}` : ''}</Text></View>
               <StatusPill label={contact.type} tone={contact.type === 'Cliente' ? 'info' : 'warning'} />
-              <View style={screenStyles.actions}><MiniButton label="Editar" onPress={() => open(contact)} /><MiniButton label="Eliminar" tone="danger" disabled={busy} onPress={() => confirmDelete(contact)} /></View>
+              <View style={screenStyles.actions}><MiniButton label="Editar" onPress={() => open(contact)} /><MiniButton label="Desactivar" tone="danger" disabled={busy} onPress={() => confirmDelete(contact)} /></View>
             </View>
           ))}
           <View style={styles.pagination}><MiniButton label="Anterior" disabled={page <= 1 || loading} onPress={() => setPage((value) => Math.max(1, value - 1))} /><Text style={styles.pageLabel}>Página {page} de {totalPages} · {total} contactos</Text><MiniButton label="Siguiente" disabled={page >= totalPages || loading} onPress={() => setPage((value) => Math.min(totalPages, value + 1))} /></View>
@@ -95,10 +95,11 @@ export function ContactsScreen({ session }: { session: AuthSession }) {
       </ScrollView>
       <FormModal visible={editing !== undefined} title={editing ? 'Editar contacto' : 'Nuevo contacto'} description="Este contacto estará disponible al crear facturas." busy={busy} error={modalError} onClose={() => setEditing(undefined)} onSubmit={() => void save()}>
         <FormField label="Nombre o razón social" value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
-        <ChoiceRow label="Tipo" value={form.type} options={['Cliente', 'Proveedor'] as const} onChange={(type) => setForm({ ...form, type })} />
+        <ChoiceRow label="Tipo" value={form.type} options={['Cliente', 'Proveedor', 'Subcontratista'] as const} onChange={(type) => setForm({ ...form, type })} />
         <FormField label="RFC / identificación fiscal" autoCapitalize="characters" value={form.taxId} onChangeText={(taxId) => setForm({ ...form, taxId })} />
         <FormField label="Correo" autoCapitalize="none" keyboardType="email-address" value={form.email} onChangeText={(email) => setForm({ ...form, email })} />
         <FormField label="Teléfono" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
+        {form.type === 'Subcontratista' ? <><FormField label="Persona de contacto" value={form.contacto ?? ''} onChangeText={(contacto) => setForm({ ...form, contacto })} /><FormField label="Especialidad" value={form.especialidad ?? ''} onChangeText={(especialidad) => setForm({ ...form, especialidad })} /></> : null}
       </FormModal>
     </>
   );

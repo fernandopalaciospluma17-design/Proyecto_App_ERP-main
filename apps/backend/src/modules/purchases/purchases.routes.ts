@@ -35,7 +35,7 @@ router.post('/', requireRoles('admin', 'accounting', 'purchasing'), async (req, 
     const tenantId = String(req.tenantId);
     const input = parsed.data;
     const purchase = await withTransaction(async session => {
-      const supplier = await ContactModel.findOne({ _id: input.supplierId, tenantId, type: 'Proveedor' }).session(session).lean();
+      const supplier = await ContactModel.findOne({ _id: input.supplierId, tenantId, type: 'Proveedor', isActive: { $ne: false } }).session(session).lean();
       if (!supplier) throw new AppError(422, 'Selecciona un proveedor válido.');
       const ids = [...new Set(input.items.map((item) => item.productId))];
       const products = await ProductModel.find({ _id: { $in: ids }, tenantId, isActive: { $ne: false } }).session(session).lean();

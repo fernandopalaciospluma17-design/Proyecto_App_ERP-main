@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  CatalogPaginationQuerySchema,
+  ContactListQuerySchema,
   CreateContactInputSchema,
   ResourceIdParamsSchema,
   UpdateContactInputSchema
@@ -15,7 +15,7 @@ const router: Router = Router();
 router.get(
   '/',
   requireRoles('admin', 'sales', 'accounting'),
-  validateRequest({ query: CatalogPaginationQuerySchema }),
+  validateRequest({ query: ContactListQuerySchema }),
   async (req, res, next) => {
     try {
       if (!req.tenantId) throw new AppError(400, 'Tenant requerido');
