@@ -5,9 +5,9 @@ import { Card, ProgressBar, SectionTitle, StatusPill } from '../components/ui';
 import { ChoiceRow, FormField, FormModal } from '../components/FormModal';
 import type { AuthSession } from '../services/auth.client';
 import {
-  assignProjectUser, createFinanceMovement, createProject, createPurchase, createTeamUser, getActivity, getContacts, getFinance, getProducts, getProjects, getPurchases, getTeam,
+  assignProjectUser, createBitacora, createFinanceMovement, createProject, createPurchase, createTeamUser, getActivity, getBitacora, getContacts, getFinance, getProducts, getProjects, getPurchases, getTeam,
   setPurchaseStatus, updateProject, updateTeamUser,
-  type ContactRecord, type ProductRecord, type ProjectRecord, type TeamUser
+  type BitacoraRecord, type ContactRecord, type ProductRecord, type ProjectRecord, type TeamUser
 } from '../services/erp.client';
 import { colors, fontFamilies, radius, spacing, typography } from '../theme';
 import { Feedback, messageFrom, MiniButton, money, ScreenHeading, shortDate, screenStyles } from './shared';
@@ -76,14 +76,46 @@ export function ProjectsScreen({ session }: { session: AuthSession }) {
   const [visible, setVisible] = useState(false); const [form, setForm] = useState({ name: '', client: '', description: '', budget: '', dueAt: '' });
   const [busy, setBusy] = useState(false); const [modalError, setModalError] = useState('');
   const [assigning, setAssigning] = useState<ProjectRecord | null>(null);
+  const [diary, setDiary] = useState<ProjectRecord | null>(null);
   const isAdmin = session.user.roles.includes('admin');
   const canEdit = session.user.roles.some(role => ['admin', 'residente', 'projects'].includes(role));
   async function save() { if (form.name.trim().length < 2) { setModalError('Escribe el nombre del proyecto.'); return; } setBusy(true); setModalError(''); try { await createProject(session, { name: form.name, client: form.client, description: form.description, budget: Number(form.budget) || 0, dueAt: form.dueAt || undefined, progress: 0, status: 'planned' }); setVisible(false); setForm({ name: '', client: '', description: '', budget: '', dueAt: '' }); await load(); } catch (cause) { setModalError(messageFrom(cause)); } finally { setBusy(false); } }
   async function advance(item: ProjectRecord) { const next = item.status === 'planned' ? { status: 'active' as const, progress: 25 } : item.status === 'active' ? { status: 'completed' as const, progress: 100 } : { status: 'active' as const, progress: Math.max(item.progress, 25) }; try { await updateProject(session, item.id, next); await load(); } catch (cause) { setError(messageFrom(cause)); } }
-  return <><ScrollView contentContainerStyle={screenStyles.content} showsVerticalScrollIndicator={false}><ScreenHeading eyebrow="PLANEACIÓN" title="Obras" subtitle="Da seguimiento a obras, presupuestos, avance y fechas objetivo." action={isAdmin ? "Nueva obra" : undefined} onAction={isAdmin ? () => { setVisible(true); setModalError(''); } : undefined} /><ModuleFeedback loading={loading} error={error} /><View style={styles.projectGrid}>{items.map((item) => <Card key={item.id} style={styles.projectCard}><View style={styles.projectTop}><StatusPill label={statusLabel[item.status]} tone={item.status === 'completed' ? 'success' : item.status === 'paused' ? 'warning' : 'info'} /><Text style={styles.projectBudget}>{money(item.budget)}</Text></View><Text style={styles.projectName}>{item.name}</Text><Text style={styles.projectClient}>{item.client || 'Proyecto interno'}{item.dueAt ? ` · vence ${shortDate(item.dueAt)}` : ''}</Text><Text numberOfLines={2} style={styles.projectDescription}>{item.description || 'Sin descripción'}</Text><View style={styles.progressHeader}><Text style={styles.help}>Avance</Text><Text style={styles.progressValue}>{item.progress}%</Text></View><ProgressBar value={item.progress} /><View style={styles.projectActions}>{isAdmin ? <MiniButton label="Asignar equipo" onPress={() => setAssigning(item)} /> : null}{canEdit && item.status !== 'completed' ? <MiniButton label={item.status === 'planned' ? 'Iniciar' : 'Completar'} tone="success" onPress={() => void advance(item)} /> : null}{canEdit && item.status === 'active' ? <MiniButton label="Pausar" onPress={() => void updateProject(session, item.id, { status: 'paused' }).then(() => load())} /> : null}{canEdit && item.status === 'paused' ? <MiniButton label="Reanudar" onPress={() => void advance(item)} /> : null}</View></Card>)}</View>{!loading && items.length === 0 ? <Feedback empty="Crea el primer proyecto para comenzar el seguimiento." /> : null}<PageControls {...list} /></ScrollView>
-    <FormModal visible={visible} title="Nuevo proyecto" busy={busy} error={modalError} onClose={() => setVisible(false)} onSubmit={() => void save()}><FormField label="Nombre" value={form.name} onChangeText={(name) => setForm({ ...form, name })} /><FormField label="Cliente" value={form.client} onChangeText={(client) => setForm({ ...form, client })} /><FormField label="Descripción" multiline value={form.description} onChangeText={(description) => setForm({ ...form, description })} /><FormField label="Presupuesto" keyboardType="decimal-pad" value={form.budget} onChangeText={(budget) => setForm({ ...form, budget })} /><FormField label="Fecha objetivo (AAAA-MM-DD)" value={form.dueAt} onChangeText={(dueAt) => setForm({ ...form, dueAt })} /></FormModal>{assigning ? <AssignProjectModal session={session} project={assigning} onClose={() => setAssigning(null)} /> : null}</>;
+  return <><ScrollView contentContainerStyle={screenStyles.content} showsVerticalScrollIndicator={false}><ScreenHeading eyebrow="PLANEACIÓN" title="Obras" subtitle="Da seguimiento a obras, presupuestos, avance y fechas objetivo." action={isAdmin ? "Nueva obra" : undefined} onAction={isAdmin ? () => { setVisible(true); setModalError(''); } : undefined} /><ModuleFeedback loading={loading} error={error} /><View style={styles.projectGrid}>{items.map((item) => <Card key={item.id} style={styles.projectCard}><View style={styles.projectTop}><StatusPill label={statusLabel[item.status]} tone={item.status === 'completed' ? 'success' : item.status === 'paused' ? 'warning' : 'info'} /><Text style={styles.projectBudget}>{money(item.budget)}</Text></View><Text style={styles.projectName}>{item.name}</Text><Text style={styles.projectClient}>{item.client || 'Proyecto interno'}{item.dueAt ? ` · vence ${shortDate(item.dueAt)}` : ''}</Text><Text numberOfLines={2} style={styles.projectDescription}>{item.description || 'Sin descripción'}</Text><View style={styles.progressHeader}><Text style={styles.help}>Avance</Text><Text style={styles.progressValue}>{item.progress}%</Text></View><ProgressBar value={item.progress} /><View style={styles.projectActions}><MiniButton label="Bitácora" onPress={() => setDiary(item)} />{isAdmin ? <MiniButton label="Asignar equipo" onPress={() => setAssigning(item)} /> : null}{canEdit && item.status !== 'completed' ? <MiniButton label={item.status === 'planned' ? 'Iniciar' : 'Completar'} tone="success" onPress={() => void advance(item)} /> : null}{canEdit && item.status === 'active' ? <MiniButton label="Pausar" onPress={() => void updateProject(session, item.id, { status: 'paused' }).then(() => load())} /> : null}{canEdit && item.status === 'paused' ? <MiniButton label="Reanudar" onPress={() => void advance(item)} /> : null}</View></Card>)}</View>{!loading && items.length === 0 ? <Feedback empty="Crea el primer proyecto para comenzar el seguimiento." /> : null}<PageControls {...list} /></ScrollView>
+    <FormModal visible={visible} title="Nuevo proyecto" busy={busy} error={modalError} onClose={() => setVisible(false)} onSubmit={() => void save()}><FormField label="Nombre" value={form.name} onChangeText={(name) => setForm({ ...form, name })} /><FormField label="Cliente" value={form.client} onChangeText={(client) => setForm({ ...form, client })} /><FormField label="Descripción" multiline value={form.description} onChangeText={(description) => setForm({ ...form, description })} /><FormField label="Presupuesto" keyboardType="decimal-pad" value={form.budget} onChangeText={(budget) => setForm({ ...form, budget })} /><FormField label="Fecha objetivo (AAAA-MM-DD)" value={form.dueAt} onChangeText={(dueAt) => setForm({ ...form, dueAt })} /></FormModal>{assigning ? <AssignProjectModal session={session} project={assigning} onClose={() => setAssigning(null)} /> : null}{diary ? <BitacoraModal session={session} project={diary} canEdit={canEdit} onClose={() => setDiary(null)} /> : null}</>;
 }
 
+
+
+function BitacoraModal({ session, project, canEdit, onClose }: { session: AuthSession; project: ProjectRecord; canEdit: boolean; onClose: () => void }) {
+  const [items, setItems] = useState<BitacoraRecord[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [tipo, setTipo] = useState<BitacoraRecord['tipo']>('avance');
+  const [texto, setTexto] = useState('');
+  const [urlEvidencia, setUrlEvidencia] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function load(target: number) {
+    try { const result = await getBitacora(session, project.id, target); setItems(result.items); setPage(result.page); setTotalPages(result.totalPages); setError(''); }
+    catch (cause) { setError(messageFrom(cause)); }
+  }
+  useEffect(() => { void load(1); }, [session, project.id]);
+  async function save() {
+    if (!canEdit) { onClose(); return; }
+    if (!texto.trim()) { setError('Escribe el detalle de la entrada.'); return; }
+    setBusy(true); setError('');
+    try { await createBitacora(session, project.id, { tipo, texto: texto.trim(), fechaHecho: new Date().toISOString(), urlEvidencia: urlEvidencia.trim() }); setTexto(''); setUrlEvidencia(''); await load(1); }
+    catch (cause) { setError(messageFrom(cause)); }
+    finally { setBusy(false); }
+  }
+  return <FormModal visible title="Bitácora de obra" description={project.name} submitLabel={canEdit ? 'Registrar entrada' : 'Cerrar'} busy={busy} error={error} onClose={onClose} onSubmit={() => void save()}>
+    {canEdit ? <><ChoiceRow label="Tipo" value={tipo} options={['avance', 'incidencia', 'instruccion', 'visita', 'clima', 'otro'] as const} onChange={setTipo} /><FormField label="Detalle" multiline value={texto} onChangeText={setTexto} maxLength={5000} /><FormField label="Enlace de evidencia (opcional)" value={urlEvidencia} onChangeText={setUrlEvidencia} maxLength={2048} /></> : null}
+    <Text style={styles.fieldLabel}>Entradas registradas</Text>
+    {items.length === 0 ? <Text style={styles.help}>No hay entradas en esta página.</Text> : items.map(item => <View key={item.id} style={screenStyles.row}><View style={screenStyles.rowCopy}><Text style={screenStyles.rowTitle}>{item.tipo} · {shortDate(item.fechaHecho)}</Text><Text style={screenStyles.rowDetail}>{item.texto}</Text>{item.urlEvidencia ? <Text selectable style={screenStyles.rowDetail}>{item.urlEvidencia}</Text> : null}</View></View>)}
+    <PageControls page={page} totalPages={totalPages} loading={busy} setPage={target => void load(target)} />
+  </FormModal>;
+}
 
 function AssignProjectModal({ session, project, onClose }: { session: AuthSession; project: ProjectRecord; onClose: () => void }) {
   const users = usePagedList(session, getTeam);

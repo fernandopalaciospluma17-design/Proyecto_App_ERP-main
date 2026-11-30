@@ -7,6 +7,8 @@ import { ScreenTransition } from './components/ui';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { AuthScreen } from './screens/AuthScreen';
 import { ActivityScreen, ContactsScreen, DashboardScreen, FinanceScreen, InventoryScreen, ProfileScreen, ProjectsScreen, PurchasesScreen, ReportsScreen, SalesScreen, TeamScreen } from './screens/Screens';
+import { AlmacenesScreen } from './screens/AlmacenesScreen';
+import { CostosScreen } from './screens/CostosScreen';
 import { getApiBaseUrl, pingApi } from './services/api.client';
 import { AuthApiError, getCurrentUser, type AuthSession } from './services/auth.client';
 import { clearActiveScreen, clearSession, loadActiveScreen, loadSession, saveActiveScreen, saveSession } from './services/auth.storage';
@@ -20,7 +22,7 @@ const appFonts = {
   IBMPlexMono_400Regular: require('@expo-google-fonts/ibm-plex-mono/400Regular/IBMPlexMono_400Regular.ttf')
 };
 
-const validScreens: ScreenKey[] = ['dashboard', 'sales', 'inventory', 'contacts', 'purchases', 'finance', 'projects', 'team', 'activity', 'reports', 'profile'];
+const validScreens: ScreenKey[] = ['dashboard', 'sales', 'inventory', 'contacts', 'purchases', 'finance', 'projects', 'costos', 'almacenes', 'team', 'activity', 'reports', 'profile'];
 
 export default function App() {
   const { height } = useWindowDimensions();
@@ -94,6 +96,8 @@ export default function App() {
       case 'purchases': return <PurchasesScreen session={session} />;
       case 'finance': return <FinanceScreen session={session} />;
       case 'projects': return <ProjectsScreen session={session} />;
+      case 'almacenes': return <AlmacenesScreen session={session} />;
+      case 'costos': return <CostosScreen session={session} />;
       case 'team': return <TeamScreen session={session} />;
       case 'activity': return <ActivityScreen session={session} />;
       case 'reports': return <ReportsScreen session={session} />;

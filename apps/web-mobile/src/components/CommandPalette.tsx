@@ -12,6 +12,8 @@ const commands: Array<{ label: string; hint: string; screen: ScreenKey; glyph: s
   { label: 'Gestionar compras', hint: 'Órdenes y recepción de mercancía', screen: 'purchases', glyph: '▣', roles: ['admin', 'purchasing', 'accounting'] },
   { label: 'Abrir finanzas', hint: 'Ingresos, gastos y saldo', screen: 'finance', glyph: '$', roles: ['admin', 'accounting'] },
   { label: 'Revisar obras', hint: 'Avance y presupuestos', screen: 'projects', glyph: '◇', roles: ['admin', 'direccion', 'costos', 'residente', 'almacen', 'compras', 'contabilidad', 'tesoreria', 'maquinaria', 'consulta', 'projects', 'accounting', 'purchasing'] },
+  { label: 'Consultar almacenes', hint: 'Directorio de almacenes', screen: 'almacenes', glyph: '▣', roles: ['admin', 'direccion', 'costos', 'residente', 'almacen', 'compras', 'contabilidad', 'consulta'] },
+  { label: 'Abrir conceptos y APU', hint: 'Catálogo y costos', screen: 'costos', glyph: '≡', roles: ['admin', 'costos'] },
   { label: 'Administrar equipo', hint: 'Usuarios, roles y acceso', screen: 'team', glyph: '♙', roles: ['admin'] },
   { label: 'Consultar actividad', hint: 'Auditoría y trazabilidad', screen: 'activity', glyph: '◷', roles: ['admin'] },
   { label: 'Consultar reportes', hint: 'Indicadores, PDF y Excel', screen: 'reports', glyph: '▤' },
