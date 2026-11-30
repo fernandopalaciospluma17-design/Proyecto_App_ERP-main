@@ -68,3 +68,22 @@ it('valida permisos, empresa y asignación antes de permitir acceso a la obra', 
   expect((await request('/' + obraId, residente, 'PATCH', { name: 'Cambio' })).status).toBe(200);
   await vi.waitFor(async () => expect(await AuditLogModel.countDocuments({ tenantId: 'empresa-a' })).toBe(7));
 });
+
+it('restringe los almacenes de obra a las asignaciones de cada usuario', async () => {
+  const almacenes = base.replace('/projects', '/almacenes');
+  const send = (token: string, body?: unknown) => fetch(almacenes, {
+    method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  expect((await send(residente, { nombre: 'No autorizado', tipo: 'central' })).status).toBe(403);
+  expect((await send(admin, { nombre: 'Inválido', tipo: 'obra', obraId: '123' })).status).toBe(422);
+  const foreign = await ProjectModel.create({ tenantId: 'empresa-b', name: 'Obra ajena' });
+  expect((await send(admin, { nombre: 'Otra empresa', tipo: 'obra', obraId: String(foreign._id) })).status).toBe(404);
+  expect((await send(admin, { nombre: 'Central', tipo: 'central' })).status).toBe(201);
+  expect((await send(admin, { nombre: 'Asignado', tipo: 'obra', obraId })).status).toBe(201);
+  expect((await send(admin, { nombre: 'Ajeno', tipo: 'obra', obraId: otherObraId })).status).toBe(201);
+  const visible = await (await send(residente)).json();
+  expect(visible.data.map((item: { nombre: string }) => item.nombre)).toEqual(['Asignado']);
+  expect((await (await send(admin)).json()).meta.total).toBe(3);
+  await vi.waitFor(async () => expect(await AuditLogModel.countDocuments({ tenantId: 'empresa-a' })).toBe(13));
+});
