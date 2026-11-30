@@ -1,5 +1,15 @@
 # Progreso de Nodara ERP
 
+## Inicio anticipado de fase 2
+
+El dueño autorizó implementar los cimientos necesarios de unidades e insumos y continuar con la fase 2. En la rama `feat/fase-02-presupuestos-apu` se añadió la creación y consulta paginada de unidades por empresa, la configuración de tipo, unidad y costo de referencia de productos existentes y el cálculo provisional de APU en el servidor. La fórmula de Q-003 sigue pendiente de validación del negocio.
+
+Verificación local: compilación de contratos y tipos del backend correctos; `pnpm --filter @erp/backend test`: 75 pruebas correctas en 20 archivos, con caso golden y pruebas de permisos, validación y aislamiento de empresa.
+
+Se añadió la creación y consulta de conceptos y versiones de APU, con costos guardados como instantáneas y una versión vigente por concepto. La creación del número de versión y del APU usa una transacción. La suite completa del backend pasó con 76 pruebas en 20 archivos; la integración comprueba versiones simultáneas, reversión, aislamiento y conservación de costos anteriores.
+
+Avance parcial: no se implementaron todavía el catálogo completo ni las semillas de unidades, migración de insumos, validación de unidades en stock/compras, básicos anidados de APU, presupuestos o interfaz. Falta implementar `controlaInventario` en las operaciones heredadas de inventario. No considerar estos bloques terminados ni usar esta beta para operaciones reales.
+
 ## Inicio anticipado de la beta de fase 1
 
 El dueño autorizó iniciar la fase 1 antes del cierre de la fase 0. La rama `feat/fase-01-beta-base` parte del bloque 0.9 y no incluye los cambios de auditoría aún no confirmados en la otra copia de trabajo.
