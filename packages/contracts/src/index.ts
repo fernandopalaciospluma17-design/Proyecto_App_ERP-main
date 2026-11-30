@@ -225,3 +225,4 @@ export * from './unidades.js';
 export * from './apu.js';
 export * from './almacenes.js';
 export * from './bitacora.js';
+export * from './presupuesto.js';

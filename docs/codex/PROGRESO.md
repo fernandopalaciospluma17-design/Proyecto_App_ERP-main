@@ -1,5 +1,13 @@
 # Progreso de Nodara ERP
 
+## Presupuesto beta por obra
+
+En `feat/fase-02-presupuesto-beta` se incorporó un presupuesto preliminar desde Obras: captura hasta 100 conceptos con APU vigente, conserva precio y versión, calcula importes e IVA en servidor y permite aprobar una versión sin editarla después. La aprobación registra el cambio en la misma transacción. No sustituye aún el presupuesto completo de la fase 2 ni sus parámetros contractuales.
+
+Verificación local: contratos y tipos del backend correctos; 80 pruebas correctas en 21 archivos; tipos y exportación web correctos. La integración cubre validación, permisos, aislamiento, reversión y conservación de importes. No se verificó la interacción en navegador.
+
+Pendiente: capítulos, edición y copia de versiones, estado vigente/obsoleto, explosión de insumos, importación Excel, controles de unidades y conciliación con avance. La fórmula del APU sigue pendiente de validación. No usar para operaciones contractuales.
+
 ## Interfaz beta de avances parciales
 
 En `feat/fase-05-beta-visual` se conectaron la bitácora desde Obras, el directorio de almacenes y una pantalla de unidades, configuración de insumos, conceptos y versiones de APU. La pantalla advierte que los saldos por almacén aún no están implementados y que la fórmula del APU requiere validación.

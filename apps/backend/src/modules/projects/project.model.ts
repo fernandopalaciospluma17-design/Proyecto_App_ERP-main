@@ -8,6 +8,7 @@ const schema = new mongoose.Schema({
   status: { type: String, enum: ['planned', 'active', 'completed', 'paused'], default: 'planned' },
   budget: { type: Number, default: 0, min: 0 },
   progress: { type: Number, default: 0, min: 0, max: 100 },
+  ultimaVersionPresupuesto: { type: Number, default: 0 },
   dueAt: { type: Date, default: null }
 }, { timestamps: true });
 

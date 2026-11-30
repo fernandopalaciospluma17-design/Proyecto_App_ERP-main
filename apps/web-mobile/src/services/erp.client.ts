@@ -88,6 +88,7 @@ export type UnidadRecord = { id: string; clave: string; nombre: string; decimale
 export type ConceptoRecord = { id: string; clave: string; descripcion: string; unidadId: string; apuVigenteId?: string | null };
 export type ApuRecord = { id: string; version: number; precioUnitario: number; costoDirecto: number };
 export type ApuParametros = { herramientaPctMO: number; indirectoPct: number; financiamientoPct: number; utilidadPct: number; cargosAdicionalesPct: number };
+export type PresupuestoRecord = { id: string; version: number; estado: 'borrador' | 'aprobado'; subtotal: number; iva: number; total: number; partidas: { clave: string; descripcion: string; cantidad: number; precioUnitario: number; importe: number }[] };
 export type TeamUser = { id: string; name: string; email: string; roles: string[]; isActive: boolean; createdAt: string };
 export type ActivityRecord = { id: string; userId: string; userName: string; action: string; resource: string; statusCode: number; timestamp: string };
 
@@ -178,6 +179,9 @@ export const createConcepto = (session: AuthSession, input: { clave: string; des
 export const getApuVersiones = (session: AuthSession, id: string, page = 1) => requestPage<ApuRecord>(session, `/apu/conceptos/${id}/versiones?page=${page}&limit=20`);
 export const createApuVersion = (session: AuthSession, id: string, input: { lineas: { insumoId: string; consumo: number }[]; parametros: ApuParametros }) => request<ApuRecord>(session, `/apu/conceptos/${id}/versiones`, { method: 'POST', body: JSON.stringify(input) });
 export const activarApu = (session: AuthSession, conceptoId: string, apuId: string) => request(session, `/apu/conceptos/${conceptoId}/versiones/${apuId}/activar`, { method: 'POST' });
+export const getPresupuestos = (session: AuthSession, projectId: string, page = 1) => requestPage<PresupuestoRecord>(session, `/projects/${projectId}/presupuestos?page=${page}&limit=20`);
+export const createPresupuesto = (session: AuthSession, projectId: string, input: { partidas: { conceptoId: string; cantidad: number }[]; ivaPct: number }) => request<PresupuestoRecord>(session, `/projects/${projectId}/presupuestos`, { method: 'POST', body: JSON.stringify(input) });
+export const aprobarPresupuesto = (session: AuthSession, projectId: string, id: string) => request<PresupuestoRecord>(session, `/projects/${projectId}/presupuestos/${id}/aprobar`, { method: 'POST' });
 export const getTeam = (session: AuthSession, page = 1) => requestPage<TeamUser>(session, `/team?page=${page}&limit=20`);
 export const createTeamUser = (session: AuthSession, input: { name: string; email: string; password: string; role: string }) => request<TeamUser>(session, '/team', { method: 'POST', body: JSON.stringify(input) });
 export const updateTeamUser = (session: AuthSession, id: string, input: { role?: string; isActive?: boolean }) => request<TeamUser>(session, `/team/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
