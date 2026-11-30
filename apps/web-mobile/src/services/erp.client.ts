@@ -157,6 +157,7 @@ export const createFinanceMovement = (session: AuthSession, input: { type: 'inco
 export const getProjects = (session: AuthSession, page = 1) => requestPage<ProjectRecord>(session, `/projects?page=${page}&limit=20`);
 export const createProject = (session: AuthSession, input: Omit<ProjectRecord, 'id'>) => request<ProjectRecord>(session, '/projects', { method: 'POST', body: JSON.stringify(input) });
 export const updateProject = (session: AuthSession, id: string, input: Partial<Omit<ProjectRecord, 'id'>>) => request<ProjectRecord>(session, `/projects/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
+export const assignProjectUser = (session: AuthSession, projectId: string, userId: string, rolEnObra: string) => request(session, `/projects/${projectId}/team`, { method: 'POST', body: JSON.stringify({ userId, rolEnObra }) });
 export const getTeam = (session: AuthSession, page = 1) => requestPage<TeamUser>(session, `/team?page=${page}&limit=20`);
 export const createTeamUser = (session: AuthSession, input: { name: string; email: string; password: string; role: string }) => request<TeamUser>(session, '/team', { method: 'POST', body: JSON.stringify(input) });
 export const updateTeamUser = (session: AuthSession, id: string, input: { role?: string; isActive?: boolean }) => request<TeamUser>(session, `/team/${id}`, { method: 'PATCH', body: JSON.stringify(input) });

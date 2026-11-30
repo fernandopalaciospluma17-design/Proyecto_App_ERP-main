@@ -13,7 +13,7 @@ const navigation: Array<{ key: ScreenKey; label: string; glyph: string; roles?: 
   { key: 'inventory', label: 'Inventario', glyph: '◫', roles: ['sales', 'purchasing'] },
   { key: 'contacts', label: 'Contactos', glyph: '◎', roles: ['sales', 'accounting', 'purchasing', 'projects'] },
   { key: 'finance', label: 'Finanzas', glyph: '$', roles: ['accounting'] },
-  { key: 'projects', label: 'Proyectos', glyph: '◇', roles: ['projects', 'sales'] },
+  { key: 'projects', label: 'Obras', glyph: '◇', roles: ['direccion', 'costos', 'residente', 'almacen', 'compras', 'contabilidad', 'tesoreria', 'maquinaria', 'consulta', 'projects', 'accounting', 'purchasing'] },
   { key: 'team', label: 'Equipo', glyph: '♙', roles: ['admin'] },
   { key: 'activity', label: 'Actividad', glyph: '◷', roles: ['admin'] },
   { key: 'reports', label: 'Reportes', glyph: '▤', roles: ['accounting', 'sales'] },

@@ -8,7 +8,9 @@ El bloque 1.1 está **en curso**: se incorporaron los roles al contrato, asignac
 
 Comprobación local: `pnpm --filter @erp/contracts build` y `pnpm --filter @erp/backend typecheck` correctos; `pnpm --filter @erp/backend test`: 72 pruebas correctas en 18 archivos, incluida integración con réplica MongoDB para permisos y aislamiento de empresa.
 
-Pendiente para 1.1: migración idempotente de roles, matriz completa de permisos, integración del menú y de la administración de asignaciones en la interfaz, retirada de asignaciones, cobertura completa de roles y reconciliación con la auditoría del bloque 0.10. Los roles nuevos todavía no habilitan todos los módulos existentes. La fase no está terminada ni lista para producción.
+La interfaz permite asignar personas activas desde Obras, seleccionar los nuevos roles al crear usuarios y acceder a Obras desde el menú según el rol. `pnpm --filter @erp/web-mobile typecheck` y `pnpm --filter @erp/web-mobile build` terminaron correctamente; no se verificó la interacción en navegador.
+
+Pendiente para 1.1: migración idempotente de roles, matriz completa de permisos, consulta y retirada de asignaciones desde la interfaz, cobertura completa de roles y reconciliación con la auditoría del bloque 0.10. Los roles nuevos todavía no habilitan todos los módulos existentes. La fase no está terminada ni lista para producción.
 
 **Corte del 29 de noviembre de 2026.** Se implementaron y verificaron localmente los bloques 0.1 a 0.9. GitHub muestra nueve PR abiertos, sin decisión de revisión registrada. Cada PR parte de la rama del bloque anterior. El #1 parte de la rama predeterminada de este repositorio, `feat/rediseno-visual`. La fase 0 sigue en curso.
 
