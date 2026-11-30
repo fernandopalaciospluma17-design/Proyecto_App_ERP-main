@@ -1,5 +1,11 @@
 # Progreso de Nodara ERP
 
+## Inicio anticipado de fase 4
+
+Por solicitud del dueño se inició el bloque 4.6 en `feat/fase-04-control-obra`: bitácora de obra con entradas de solo creación, consulta paginada, filtros y acceso por obra. Compilación de contratos y tipos del backend correctos; suite del backend: 78 pruebas correctas en 20 archivos, incluida integración de permisos e inmutabilidad HTTP.
+
+La fase 4 continúa pendiente: faltan programa, estimaciones, generadores, contratos y demás bloques; la bitácora aún no tiene interfaz. Las fases anteriores siguen abiertas.
+
 ## Inicio anticipado de fase 3
 
 El dueño solicitó continuar con la fase 3 antes del cierre de las anteriores. La rama `feat/fase-03-compras-almacen` parte de la beta de fase 2. Se inició el catálogo de almacenes centrales y de obra: el administrador crea registros y las consultas de usuarios con acceso limitado se restringen a sus obras asignadas.

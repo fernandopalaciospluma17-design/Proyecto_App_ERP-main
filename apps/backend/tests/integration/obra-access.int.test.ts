@@ -87,3 +87,18 @@ it('restringe los almacenes de obra a las asignaciones de cada usuario', async (
   expect((await (await send(admin)).json()).meta.total).toBe(3);
   await vi.waitFor(async () => expect(await AuditLogModel.countDocuments({ tenantId: 'empresa-a' })).toBe(13));
 });
+
+it('registra una bitácora inmutable solo para la obra asignada', async () => {
+  const entry = { tipo: 'avance', texto: 'Colado de cimentación', fechaHecho: '2026-01-02T10:00:00Z' };
+  expect((await request('/' + otherObraId + '/bitacora', residente, 'POST', entry)).status).toBe(403);
+  expect((await request('/' + obraId + '/bitacora', residente, 'POST', { ...entry, tipo: 'incorrecto' })).status).toBe(422);
+  const created = await request('/' + obraId + '/bitacora', residente, 'POST', entry);
+  expect(created.status).toBe(201);
+  const saved = (await created.json()).data;
+  expect(saved).toMatchObject({ texto: entry.texto, autorId: userId });
+  expect((await request('/' + obraId + '/bitacora?tipo=avance&limit=1', residente)).status).toBe(200);
+  expect((await (await request('/' + obraId + '/bitacora?tipo=clima', residente)).json()).meta.total).toBe(0);
+  expect((await request('/' + obraId + '/bitacora/' + saved.id, residente, 'PUT', entry)).status).toBe(404);
+  expect((await request('/' + obraId + '/bitacora/' + saved.id, residente, 'DELETE')).status).toBe(404);
+  await vi.waitFor(async () => expect(await AuditLogModel.countDocuments({ tenantId: 'empresa-a' })).toBe(18));
+});
